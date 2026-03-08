@@ -565,7 +565,6 @@ ExprResolveMaskLookup(struct xkb_context *ctx, const ExprDef *expr,
 {
     bool ok = false;
     uint32_t l = 0, r = 0;
-    int64_t v = 0;
     ExprDef *left, *right;
     const char *bogus = NULL;
 
@@ -658,22 +657,16 @@ ExprResolveMaskLookup(struct xkb_context *ctx, const ExprDef *expr,
 
     case STMT_EXPR_INVERT:
         left = expr->unary.child;
-        if (!ExprResolveIntegerLookup(ctx, left, &v, pending, lookup, lookupPriv))
+        if (!ExprResolveMaskLookup(ctx, left, &l, pending, lookup, lookupPriv))
             return false;
-        if (v < 0 || v > UINT32_MAX) {
-            log_err(ctx, XKB_LOG_MESSAGE_NO_ID,
-                    "Mask %s%#"PRIxMAX" is out of range (0..%#"PRIx32")\n",
-                    v < 0 ? "-" : "", imaxabs(v), UINT32_MAX);
-            return false;
-        }
-        *val_rtrn = ~(uint32_t) v;
+        *val_rtrn = ~l;
         return true;
 
     case STMT_EXPR_UNARY_PLUS:
     case STMT_EXPR_NEGATE:
     case STMT_EXPR_NOT:
         left = expr->unary.child;
-        if (!ExprResolveIntegerLookup(ctx, left, &v, pending, lookup, lookupPriv))
+        if (!ExprResolveMaskLookup(ctx, left, &l, pending, lookup, lookupPriv))
             return false;
         log_err(ctx, XKB_ERROR_INVALID_OPERATION,
                 "The '%c' unary operator cannot be used with a mask\n",
