@@ -1631,6 +1631,26 @@ test_masks(struct xkb_context *ctx, bool update_output_files) {
                 .expected = NULL
         },
         {
+                .keymap =
+                    "xkb_keymap {\n"
+                    "  xkb_compat {\n"
+                    /* Unsupported nested operator */
+                    "    virtual_modifiers Test1 = ~(+Shift);\n"
+                    "  };\n"
+                    "};",
+                .expected = NULL
+        },
+        {
+                .keymap =
+                    "xkb_keymap {\n"
+                    "  xkb_compat {\n"
+                    /* Unsupported nested operator */
+                    "    virtual_modifiers Test1 = ~(Shift * 2);\n"
+                    "  };\n"
+                    "};",
+                .expected = NULL
+        },
+        {
             .keymap =
                 "xkb_keymap {\n"
                 "  xkb_types {\n"
@@ -1645,6 +1665,7 @@ test_masks(struct xkb_context *ctx, bool update_output_files) {
                 "    virtual_modifiers Test15 = ~all;\n"
                 "    virtual_modifiers Test16 = ~0xffffffff;\n"
                 "    virtual_modifiers Test17 = all - ~Mod1 + Mod2;\n"
+                "    virtual_modifiers Test18 = ~(Shift + Shift);\n"
                 "    type \"XXX\" {\n"
                 "      modifiers = Test12;\n"
                 /* Masks mappings are not resolved here, so:

@@ -5,7 +5,7 @@ xkb_keycodes {
 };
 
 xkb_types {
-	virtual_modifiers Test01,Test02=0xffffffff,Test11=all,Test12=Mod2+Mod3+Mod4+Mod5,Test13=0xfffffff0,Test14=0xffffffff,Test15=0xffffff00,Test16,Test17=Mod1+Mod2;
+	virtual_modifiers Test01,Test02=0xffffffff,Test11=all,Test12=Mod2+Mod3+Mod4+Mod5,Test13=0xfffffff0,Test14=0xffffffff,Test15=0xffffff00,Test16,Test17=Mod1+Mod2,Test18=0xfffffffe;
 
 	type "XXX" {
 		modifiers= Test12;
@@ -14,7 +14,7 @@ xkb_types {
 };
 
 xkb_compatibility {
-	virtual_modifiers Test01,Test02=0xffffffff,Test11=all,Test12=Mod2+Mod3+Mod4+Mod5,Test13=0xfffffff0,Test14=0xffffffff,Test15=0xffffff00,Test16,Test17=Mod1+Mod2;
+	virtual_modifiers Test01,Test02=0xffffffff,Test11=all,Test12=Mod2+Mod3+Mod4+Mod5,Test13=0xfffffff0,Test14=0xffffffff,Test15=0xffffff00,Test16,Test17=Mod1+Mod2,Test18=0xfffffffe;
 
 	interpret.useModMapMods= AnyLevel;
 	interpret.repeat= False;

@@ -398,6 +398,7 @@ xkbcommon [1.14.0-beta2] – 2026-09-10
 
 ### Fixes
 
+- Fixed invalid handling of the `~` operator for nested mask expressions.
 - Fixed some functions accepting unsupported flags:
   - `xkb_context::xkb_context_new()`
   - `xkb_rmlvo_builder::xkb_rmlvo_builder_new()`
