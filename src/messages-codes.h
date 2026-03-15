@@ -74,8 +74,6 @@ enum xkb_message_code {
     XKB_ERROR_EXPECTED_ARRAY_ENTRY = 77,
     /** Invalid numeric keysym */
     XKB_ERROR_INVALID_NUMERIC_KEYSYM = 82,
-    /** Unsupported `xkb_state_mode` value */
-    XKB_ERROR_UNSUPPORTED_STATE_MODE_ = 86,
     /** Illegal keycode alias with the name of a real key */
     XKB_WARNING_ILLEGAL_KEYCODE_ALIAS = 101,
     /** Warn on unrecognized keysyms */
@@ -146,8 +144,8 @@ enum xkb_message_code {
     XKB_WARNING_DUPLICATE_ENTRY = 378,
     /** Included files form cycle */
     XKB_ERROR_RECURSIVE_INCLUDE = 386,
-    /** A `xkb_state` object has an unexpected `xkb_state_mode` */
-    XKB_ERROR_UNEXPECTED_STATE_MODE_ = 399,
+    /** An `xkb_state` object is restricted to a subset of the API */
+    XKB_ERROR_UNSUPPORTED_STATE_API_ = 399,
     /** Conflicting definitions of a key type */
     XKB_WARNING_CONFLICTING_KEY_TYPE_DEFINITIONS = 407,
     /** Layout index or mask is out of range for the keymap */

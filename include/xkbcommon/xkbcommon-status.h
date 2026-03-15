@@ -79,19 +79,6 @@ enum xkb_status {
      */
     XKB_ERROR_UNSUPPORTED_MODIFIER_MASK = 60,
     /**
-     * Unsupported `xkb_state_mode` value
-     *
-     * Use the following to check if the linked libxkbcommon supports a given
-     * mode:
-     *
-     * ```c
-     * xkb_feature_supported(XKB_FEATURE_ENUM_STATE_MODE, flag)
-     * ```
-     *
-     * @since 1.14.0
-     */
-    XKB_ERROR_UNSUPPORTED_STATE_MODE = 86,
-    /**
      * Event getter does not match the event’s type
      *
      * @since 1.14.0
@@ -163,11 +150,15 @@ enum xkb_status {
      */
     XKB_ERROR_UNSUPPORTED_A11Y_FLAGS = 371,
     /**
-     * A `xkb_state` object has an unexpected `xkb_state_mode`
+     * An `xkb_state` object is restricted to a subset of the API
+     *
+     * The constructor used to create an `xkb_state` may restrict the subset
+     * of the API it may use.
+     * See [state roles](@ref xkb-state-roles) for further details.
      *
      * @since 1.14.0
      */
-    XKB_ERROR_UNEXPECTED_STATE_MODE = 399,
+    XKB_ERROR_UNSUPPORTED_STATE_API = 399,
     /**
      * Layout index or mask is out of range for the keymap
      *

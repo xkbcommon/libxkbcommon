@@ -123,6 +123,8 @@ class Entry:
     If the message is an error or a warning, also provide hints on how to fix it.
     """
 
+    ACRONYMS: ClassVar[frozenset[str]] = frozenset(("api",))
+
     @classmethod
     def parse(cls, entry: dict[str, Any]) -> Entry:
         code = entry.get("code")
@@ -202,7 +204,8 @@ class Entry:
     @property
     def message_name(self) -> str:
         """Format the message string identifier for display"""
-        return self.id.replace("-", " ").capitalize()
+        msg: list[str] = self.id.capitalize().split("-")
+        return " ".join(w.upper() if w.casefold() in self.ACRONYMS else w for w in msg)
 
 
 Registry: TypeAlias = Sequence[Entry]

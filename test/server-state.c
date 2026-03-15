@@ -885,8 +885,7 @@ test_state_update_basics(struct xkb_context *ctx)
             }
         }
     };
-    struct xkb_state * const state1 =
-        xkb_state_new_with_mode(keymap, XKB_STATE_MODE_SERVER, &status);
+    struct xkb_state * const state1 = xkb_state_new_server(keymap, NULL, &status);
     assert(state1 && status == XKB_SUCCESS);
     enum xkb_state_component changed = 0;
     status = xkb_state_update_synthetic(state1, &state_update, &changed);

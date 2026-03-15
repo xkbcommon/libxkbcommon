@@ -448,7 +448,7 @@ test_client(void)
     enum xkb_status status;
     struct xkb_state *state;
 
-    state = xkb_state_new_with_mode(keymap, XKB_STATE_MODE_CLIENT, &status);
+    state = xkb_state_new_client(keymap, NULL, &status);
     if (!state) {
         /* Handle error */
         assert(status != XKB_SUCCESS);

@@ -219,10 +219,9 @@ xkbcommon [1.14.0-TODO] – TODO
 
 #### State
 
-- Added `xkb_state::xkb_state_new_with_mode()` and the corresponding
-  `xkb_state_mode` enumeration. They enable creating `xkb_state` objects
-  with smaller memory footprint and protect against state corruption by
-  disallowing mixing server and client APIs.
+- Added `xkb_state::xkb_state_new_client()` and `xkb_state::xkb_state_new_server()`.
+  They enable creating `xkb_state` objects that are protected against state corruption
+  by disallowing mixing server and client APIs.
 - Added `xkb_state::xkb_state_update_synthetic()` for out-of-band updates.
 - Added API to change controls of the keyboard state:
   - new enumeration `xkb_keyboard_control_flags`

@@ -66,12 +66,6 @@ static_assert(XKB_LAYOUT_OUT_OF_RANGE_CLAMP >= 0 &&
               XKB_LAYOUT_OUT_OF_RANGE_CLAMP < UINT32_WIDTH, "");
 static_assert(XKB_LAYOUT_OUT_OF_RANGE_REDIRECT >= 0 &&
               XKB_LAYOUT_OUT_OF_RANGE_REDIRECT < UINT32_WIDTH, "");
-static_assert(XKB_STATE_MODE_CLIENT >= 0 &&
-              XKB_STATE_MODE_CLIENT < UINT32_WIDTH, "");
-static_assert(XKB_STATE_MODE_SERVER_QUERY >= 0 &&
-              XKB_STATE_MODE_SERVER_QUERY < UINT32_WIDTH, "");
-static_assert(XKB_STATE_MODE_SERVER >= 0 &&
-              XKB_STATE_MODE_SERVER < UINT32_WIDTH, "");
 static_assert(XKB_CONSUMED_MODE_XKB >= 0 &&
               XKB_CONSUMED_MODE_XKB < UINT32_WIDTH, "");
 static_assert(XKB_CONSUMED_MODE_GTK >= 0 &&
@@ -192,11 +186,6 @@ enum xkb_enumerations_values {
         = (1u << XKB_LAYOUT_OUT_OF_RANGE_WRAP)
         | (1u << XKB_LAYOUT_OUT_OF_RANGE_CLAMP)
         | (1u << XKB_LAYOUT_OUT_OF_RANGE_REDIRECT)
-    ,
-    XKB_STATE_MODE_VALUES
-        = (1u << XKB_STATE_MODE_CLIENT)
-        | (1u << XKB_STATE_MODE_SERVER_QUERY)
-        | (1u << XKB_STATE_MODE_SERVER)
     ,
     XKB_STATE_MATCH_VALUES
         = XKB_STATE_MATCH_ANY
@@ -500,20 +489,6 @@ enum xkb_layout_out_of_range_mode_bounds {
 };
 
 #ifdef ENABLE_PRIVATE_APIS
-static const uint32_t xkb_state_mode_values[] = {
-    XKB_STATE_MODE_CLIENT,
-    XKB_STATE_MODE_SERVER_QUERY,
-    XKB_STATE_MODE_SERVER,
-};
-#endif
-
-enum xkb_state_mode_bounds {
-    _XKB_STATE_MODE_MIN = XKB_STATE_MODE_CLIENT,
-    _XKB_STATE_MODE_MAX = XKB_STATE_MODE_SERVER,
-    _XKB_STATE_MODE_NUM = 3,
-};
-
-#ifdef ENABLE_PRIVATE_APIS
 static const uint32_t xkb_state_match_values[] = {
     XKB_STATE_MATCH_ANY,
     XKB_STATE_MATCH_ALL,
@@ -604,7 +579,6 @@ static const uint32_t xkb_status_values[] = {
     (uint32_t)XKB_ERROR_INVALID,
     XKB_SUCCESS,
     XKB_ERROR_UNSUPPORTED_MODIFIER_MASK,
-    XKB_ERROR_UNSUPPORTED_STATE_MODE,
     XKB_ERROR_EVENT_TYPE_MISMATCH,
     XKB_ERROR_UNSUPPORTED_KEY_ITERATOR_FLAGS,
     XKB_ERROR_UNSUPPORTED_LAYOUT_OUT_OF_RANGE_MODE,
@@ -612,7 +586,7 @@ static const uint32_t xkb_status_values[] = {
     XKB_ERROR_UNSUPPORTED_KEYMAP_FORMAT,
     XKB_ERROR_LAYOUT_COUNT_LIMIT_EXCEEDED,
     XKB_ERROR_UNSUPPORTED_A11Y_FLAGS,
-    XKB_ERROR_UNEXPECTED_STATE_MODE,
+    XKB_ERROR_UNSUPPORTED_STATE_API,
     XKB_ERROR_OUT_OF_KEYMAP_RANGE_LAYOUT,
     XKB_ERROR_ABI_INVALID_STRUCT_SIZE,
     XKB_ERROR_INVALID_KEYCODE,
@@ -628,7 +602,7 @@ static const uint32_t xkb_status_values[] = {
 enum xkb_status_bounds {
     _XKB_STATUS_MIN = XKB_ERROR_INVALID,
     _XKB_STATUS_MAX = XKB_ERROR_ABI_BACKWARD_COMPAT,
-    _XKB_STATUS_NUM = 22,
+    _XKB_STATUS_NUM = 21,
 };
 static const uint32_t xkb_feature_values[] = {
     XKB_FEATURE_ENUM_FEATURE,
@@ -645,7 +619,6 @@ static const uint32_t xkb_feature_values[] = {
     XKB_FEATURE_ENUM_LAYOUT_OUT_OF_RANGE_MODE,
     XKB_FEATURE_ENUM_A11Y_FLAGS,
     XKB_FEATURE_ENUM_KEYBOARD_CONTROL_FLAGS,
-    XKB_FEATURE_ENUM_STATE_MODE,
     XKB_FEATURE_ENUM_STATE_MATCH,
     XKB_FEATURE_ENUM_CONSUMED_MODE,
     XKB_FEATURE_ENUM_MACHINE_BUILDER_FLAGS,
@@ -665,5 +638,5 @@ static const uint32_t xkb_feature_values[] = {
 enum xkb_feature_bounds {
     _XKB_FEATURE_MIN = XKB_FEATURE_ENUM_FEATURE,
     _XKB_FEATURE_MAX = XKB_FEATURE_ENUM_COMPOSE_FEED_RESULT,
-    _XKB_FEATURE_NUM = 29,
+    _XKB_FEATURE_NUM = 28,
 };
