@@ -142,6 +142,10 @@ rxkb_log(struct rxkb_context *ctx, enum rxkb_log_level level,
     rxkb_log_with_code((ctx), RXKB_LOG_LEVEL_WARNING, id, __VA_ARGS__)
 #define log_err(ctx, id, ...) \
     rxkb_log_with_code((ctx), RXKB_LOG_LEVEL_ERROR, id, __VA_ARGS__)
+/**
+ * WSGO stands for “Weird Stuff Going On”. Used for conditions that should be
+ * impossible, typically internal inconsistencies; logged as critical.
+ */
 #define log_wsgo(ctx, id, ...) \
     rxkb_log_with_code((ctx), RXKB_LOG_LEVEL_CRITICAL, id, __VA_ARGS__)
 

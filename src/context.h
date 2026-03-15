@@ -130,6 +130,12 @@ xkb_context_sanitize_rule_names(struct xkb_context *ctx,
     xkb_log_with_code((ctx), XKB_LOG_LEVEL_WARNING, (vrb), id, __VA_ARGS__)
 #define log_err(ctx, id, ...) \
     xkb_log_with_code((ctx), XKB_LOG_LEVEL_ERROR, XKB_LOG_VERBOSITY_MINIMAL, id, __VA_ARGS__)
+/**
+ * WSGO stands for “Weird Stuff Going On”. Logged as critical.
+ *
+ * TODO: This should be used only for conditions that should be
+ * impossible, typically internal inconsistencies.
+ */
 #define log_wsgo(ctx, id, ...) \
     xkb_log_with_code((ctx), XKB_LOG_LEVEL_CRITICAL, XKB_LOG_VERBOSITY_MINIMAL, id, __VA_ARGS__)
 
