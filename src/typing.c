@@ -48,8 +48,7 @@ xkb_key_set_init(struct xkb_key_set *set,
         : xkb_keymap_max_keycode(keymap);
 
     enum xkb_status status;
-    struct xkb_state *state =
-        xkb_state_new_with_mode(keymap, XKB_STATE_MODE_SERVER, &status);
+    struct xkb_state *state = xkb_state_new_server(keymap, NULL, &status);
     if (!state)
         return status;
 

@@ -7,8 +7,6 @@ xkb_status:
     value: 0
   - name: XKB_ERROR_UNSUPPORTED_MODIFIER_MASK
     value: 60
-  - name: XKB_ERROR_UNSUPPORTED_STATE_MODE
-    value: 86
   - name: XKB_ERROR_EVENT_TYPE_MISMATCH
     value: 113
   - name: XKB_ERROR_UNSUPPORTED_KEY_ITERATOR_FLAGS
@@ -23,7 +21,7 @@ xkb_status:
     value: 366
   - name: XKB_ERROR_UNSUPPORTED_A11Y_FLAGS
     value: 371
-  - name: XKB_ERROR_UNEXPECTED_STATE_MODE
+  - name: XKB_ERROR_UNSUPPORTED_STATE_API
     value: 399
   - name: XKB_ERROR_OUT_OF_KEYMAP_RANGE_LAYOUT
     value: 417

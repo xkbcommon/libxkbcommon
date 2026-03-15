@@ -615,10 +615,12 @@ test_state_modes(struct xkb_context *ctx)
     assert(keymap);
 
     enum xkb_status status;
-    assert(!xkb_state_new_with_mode(keymap, 0xffff, &status) &&
-           status == XKB_ERROR_UNSUPPORTED_STATE_MODE);
-
-    enum { LEGACY_STATE_MODE = 0xff };
+    enum xkb_state_mode {
+        XKB_STATE_MODE_CLIENT,
+        XKB_STATE_MODE_SERVER_QUERY,
+        XKB_STATE_MODE_SERVER,
+        XKB_STATE_MODE_LEGACY,
+    };
 
     const xkb_mod_mask_t shift =
         _xkb_keymap_mod_get_mask(keymap, XKB_MOD_NAME_SHIFT);
@@ -642,7 +644,7 @@ test_state_modes(struct xkb_context *ctx)
         struct components_entry update_synthetic;
     } tests[] = {
         {
-            .mode = (enum xkb_state_mode)LEGACY_STATE_MODE,
+            .mode = XKB_STATE_MODE_LEGACY,
             .update_mask = {
                 .components = { .base_mods = shift },
                 .changed = XKB_STATE_MODS_DEPRESSED | XKB_STATE_MODS_EFFECTIVE,
@@ -683,7 +685,7 @@ test_state_modes(struct xkb_context *ctx)
                 .components = { .locked_mods = num },
                 /* wrong mode */
                 .changed = 0,
-                .status = XKB_ERROR_UNEXPECTED_STATE_MODE,
+                .status = XKB_ERROR_UNSUPPORTED_STATE_API,
             },
         },
         {
@@ -705,7 +707,7 @@ test_state_modes(struct xkb_context *ctx)
                 .components = { .locked_mods = num },
                 /* wrong mode */
                 .changed = 0,
-                .status = XKB_ERROR_UNEXPECTED_STATE_MODE,
+                .status = XKB_ERROR_UNSUPPORTED_STATE_API,
             },
         },
         {
@@ -738,10 +740,30 @@ test_state_modes(struct xkb_context *ctx)
                 __func__, t, tests[t].mode);
 
         status = XKB_SUCCESS;
-        struct xkb_state * const state =
-            (tests[t].mode == (enum xkb_state_mode)LEGACY_STATE_MODE)
-                ? xkb_state_new(keymap)
-                : xkb_state_new_with_mode(keymap, tests[t].mode, &status);
+        struct xkb_state *state = NULL;
+        switch (tests[t].mode) {
+        case XKB_STATE_MODE_CLIENT:
+            state = xkb_state_new_client(keymap, NULL, &status);
+            break;
+        case XKB_STATE_MODE_SERVER_QUERY: {
+            struct xkb_machine_builder *builder =
+                xkb_machine_builder_new(keymap, NULL, NULL);
+            assert(builder);
+            struct xkb_machine *sm = xkb_machine_new(builder, NULL);
+            assert(sm);
+            state = xkb_state_new_from_machine(sm, NULL);
+            xkb_machine_builder_unref(builder);
+            xkb_machine_unref(sm);
+            break;
+        }
+        case XKB_STATE_MODE_SERVER:
+            state = xkb_state_new_server(keymap, NULL, &status);
+            break;
+        case XKB_STATE_MODE_LEGACY:
+            state = xkb_state_new(keymap);
+            break;
+        default:;
+        }
         assert(state);
         assert(status == XKB_SUCCESS);
 
@@ -3267,8 +3289,7 @@ test_simultaneous_set_latch_group(struct xkb_context *context)
     assert(keymap);
     assert(xkb_keymap_num_layouts(keymap) == 3);
 
-    struct xkb_state * const state =
-        xkb_state_new_with_mode(keymap, XKB_STATE_MODE_SERVER, NULL);
+    struct xkb_state * const state = xkb_state_new_server(keymap, NULL, NULL);
     assert(state);
 
     /* SetGroup */

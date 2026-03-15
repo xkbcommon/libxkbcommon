@@ -154,7 +154,8 @@ global:
     xkb_keymap_key_iterator_init;
     xkb_keymap_key_iterator_next;
     xkb_keymap_serialize;
-    xkb_state_new_with_mode;
+    xkb_state_new_client;
+    xkb_state_new_server;
     xkb_state_new_from_machine;
     xkb_state_update_event;
     xkb_state_update_synthetic;

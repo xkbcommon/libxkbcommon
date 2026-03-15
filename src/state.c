@@ -105,16 +105,16 @@ struct xkb_filter {
 
 enum xkb_state_mode_internal {
     /** `xkb_state`: Client-only state (server API raises errors) */
-    CLIENT_STATE = XKB_STATE_MODE_CLIENT,
+    CLIENT_STATE = 0,
     /** `xkb_state`: Server query companion */
-    SERVER_COMPANION = XKB_STATE_MODE_SERVER_QUERY,
+    SERVER_COMPANION,
     /** `xkb_state`: Legacy unsafe client + server state */
-    LEGACY_MIXED_STATE = 2,
+    LEGACY_MIXED_STATE,
     /** `xkb_state`: Legacy server-only state (client-only API raises errors) */
-    LEGACY_SERVER_STATE = 3,
+    LEGACY_SERVER_STATE,
     /** `xkb_machine`: Server-only state */
-    SERVER_STATE = 4,
-    _XKB_STATE_TYPE_NUM_ENTRIES = 5
+    SERVER_STATE,
+    _XKB_STATE_TYPE_NUM_ENTRIES,
 };
 
 static_assert(CLIENT_STATE == 0 &&
@@ -125,6 +125,21 @@ static_assert(CLIENT_STATE == 0 &&
               SERVER_STATE == _XKB_STATE_TYPE_NUM_ENTRIES - 1 &&
               _XKB_STATE_TYPE_NUM_ENTRIES == 5,
               "Order is used to guard client/server -only APIs: do not change");
+
+static const char* const xkb_state_constructors[_XKB_STATE_TYPE_NUM_ENTRIES] = {
+    [CLIENT_STATE] = "xkb_state_new_client",
+    [SERVER_COMPANION] = "xkb_state_new_from_machine",
+    [LEGACY_MIXED_STATE] = "xkb_state_new",
+    [LEGACY_SERVER_STATE] = "xkb_state_new_server",
+    [SERVER_STATE] = "xkb_machine_get_state",
+};
+
+static const char*
+xkb_state_mode_to_constructor(enum xkb_state_mode_internal mode) {
+    return ((unsigned)mode < _XKB_STATE_TYPE_NUM_ENTRIES)
+        ? xkb_state_constructors[mode]
+        : "<unknown>";
+}
 
 enum { XKB_LAYOUT_INDEX_T_MIN_WIDTH = 6 };
 static_assert(XKB_MAX_GROUPS < (1 << XKB_LAYOUT_INDEX_T_MIN_WIDTH),
@@ -2058,53 +2073,59 @@ xkb_state_new(struct xkb_keymap *keymap)
 }
 
 struct xkb_state *
-xkb_state_new_with_mode(struct xkb_keymap * restrict keymap,
-                        enum xkb_state_mode mode,
-                        enum xkb_status * restrict status_ret)
+xkb_state_new_client(struct xkb_keymap * restrict keymap,
+                     const struct xkb_state_client_config * restrict config,
+                     enum xkb_status * restrict status)
 {
-    switch (mode) {
-    case XKB_STATE_MODE_CLIENT:
-    case XKB_STATE_MODE_SERVER_QUERY: {
-        struct xkb_client_state * const state = calloc(1, sizeof(*state));
-        if (!state)
-            break;
-
-        static_assert((unsigned)XKB_STATE_MODE_CLIENT ==
-                      (unsigned)CLIENT_STATE, "");
-        static_assert((unsigned)XKB_STATE_MODE_SERVER_QUERY ==
-                      (unsigned)SERVER_COMPANION, "");
-        xkb_client_state_init(state, keymap, (enum xkb_state_mode_internal)mode);
-
-        if (status_ret)
-            *status_ret = XKB_SUCCESS;
-
-        return (struct xkb_state *)state;
-    }
-    case XKB_STATE_MODE_SERVER: {
-        struct xkb_server_state * const state = calloc(1, sizeof(*state));
-        if (!state)
-            break;
-
-        xkb_server_state_init(state, keymap, LEGACY_SERVER_STATE, 0, 0);
-
-        if (status_ret)
-            *status_ret = XKB_SUCCESS;
-
-        return (struct xkb_state *)state;
-    }
-    default:
-        log_err_func(keymap->ctx, XKB_ERROR_UNSUPPORTED_STATE_MODE_,
-                     "Unsupported state mode: %u\n", mode);
-        if (status_ret)
-            *status_ret = XKB_ERROR_UNSUPPORTED_STATE_MODE;
+    /* Check ABI compatibility */
+    if (config) {
+        if (status)
+            *status = XKB_ERROR_ABI_FORWARD_COMPAT;
+        xkb_log_abi_error(keymap->ctx, __func__, XKB_ERROR_ABI_FORWARD_COMPAT);
         return NULL;
     }
 
-    log_err_func1(keymap->ctx, XKB_ERROR_ALLOCATION_FAILURE_,
-                  "Could not allocate a state object.\n");
-    if (status_ret)
-        *status_ret = XKB_ERROR_ALLOCATION_FAILURE;
-    return NULL;
+    struct xkb_client_state * const state = calloc(1, sizeof(*state));
+    if (!state) {
+        log_err_func1(keymap->ctx, XKB_ERROR_ALLOCATION_FAILURE_,
+                      "Could not allocate a state object.\n");
+        if (status)
+            *status = XKB_ERROR_ALLOCATION_FAILURE;
+        return NULL;
+    }
+
+    xkb_client_state_init(state, keymap, CLIENT_STATE);
+    if (status)
+        *status = XKB_SUCCESS;
+    return (struct xkb_state *)state;
+}
+
+struct xkb_state *
+xkb_state_new_server(struct xkb_keymap * restrict keymap,
+                     const struct xkb_state_server_config * restrict config,
+                     enum xkb_status * restrict status)
+{
+    /* Check ABI compatibility */
+    if (config) {
+        if (status)
+            *status = XKB_ERROR_ABI_FORWARD_COMPAT;
+        xkb_log_abi_error(keymap->ctx, __func__, XKB_ERROR_ABI_FORWARD_COMPAT);
+        return NULL;
+    }
+
+    struct xkb_server_state * const state = calloc(1, sizeof(*state));
+    if (!state) {
+        log_err_func1(keymap->ctx, XKB_ERROR_ALLOCATION_FAILURE_,
+                      "Could not allocate a state object.\n");
+        if (status)
+            *status = XKB_ERROR_ALLOCATION_FAILURE;
+        return NULL;
+    }
+
+    xkb_server_state_init(state, keymap, LEGACY_SERVER_STATE, 0, 0);
+    if (status)
+        *status = XKB_SUCCESS;
+    return (struct xkb_state *)state;
 }
 
 #if !defined(_MSC_VER) || defined(__clang__)
@@ -2349,6 +2370,11 @@ state_update_enabled_controls(struct xkb_server_state *state,
     xkb_state_update_derived(&state->base);
 }
 
+#define log_unsupported_state_api(func, state)                     \
+    log_err((state)->keymap->ctx, XKB_ERROR_UNSUPPORTED_STATE_API_,\
+            "%s: Unsupported for an xkb_state created with %s()\n",\
+            (func), xkb_state_mode_to_constructor((state)->mode))
+
 /**
  * Given a particular key event, updates the state structure to reflect the
  * new modifiers.
@@ -2358,10 +2384,9 @@ xkb_state_update_key(struct xkb_state *base_state, xkb_keycode_t kc,
                      enum xkb_key_direction direction)
 {
     /* Guard against client-only state */
-    assert(base_state->mode > SERVER_COMPANION);
     if (base_state->mode <= SERVER_COMPANION) {
-        log_err(base_state->keymap->ctx, XKB_ERROR_UNEXPECTED_STATE_MODE_,
-                "%s: Unexpected state type %d\n", __func__, base_state->mode);
+        log_unsupported_state_api(__func__, base_state);
+        assert(!"unsupported state API");
         return 0;
     }
 
@@ -2596,10 +2621,9 @@ xkb_state_update_latched_locked(struct xkb_state *base_state,
                                 int32_t locked_layout)
 {
     /* Guard against client-only state */
-    assert(base_state->mode > SERVER_COMPANION);
     if (base_state->mode <= SERVER_COMPANION) {
-        log_err(base_state->keymap->ctx, XKB_ERROR_UNEXPECTED_STATE_MODE_,
-                "%s: Unexpected state type %d\n", __func__, base_state->mode);
+        log_unsupported_state_api(__func__, base_state);
+        assert(!"unsupported state API");
         return 0;
     }
 
@@ -2677,9 +2701,8 @@ xkb_state_update_synthetic(struct xkb_state * base_state,
 {
     /* Guard against client-only state */
     if (base_state->mode <= SERVER_COMPANION) {
-        log_err(base_state->keymap->ctx, XKB_ERROR_UNEXPECTED_STATE_MODE_,
-                "%s: Unexpected state type %d\n", __func__, base_state->mode);
-        return XKB_ERROR_UNEXPECTED_STATE_MODE;
+        log_unsupported_state_api(__func__, base_state);
+        return XKB_ERROR_UNSUPPORTED_STATE_API;
     }
 
     struct xkb_server_state * const state =
@@ -2768,12 +2791,10 @@ xkb_state_update_mask(struct xkb_state *base_state,
                       xkb_layout_index_t locked_group)
 {
     /* Guard against server-only and server companion state */
-    assert(base_state->mode == CLIENT_STATE ||
-           base_state->mode == LEGACY_MIXED_STATE);
     if (base_state->mode != CLIENT_STATE &&
         base_state->mode != LEGACY_MIXED_STATE) {
-        log_err(base_state->keymap->ctx, XKB_ERROR_UNEXPECTED_STATE_MODE_,
-                "%s: Unexpected state type %d\n", __func__, base_state->mode);
+        log_unsupported_state_api(__func__, base_state);
+        assert(!"unsupported state API");
         return 0;
     }
 
@@ -4112,10 +4133,8 @@ xkb_state_new_from_machine(const struct xkb_machine * restrict machine,
 {
     /* Creation */
     enum xkb_status status_;
-    struct xkb_state * const state = xkb_state_new_with_mode(
-        machine->base.base.keymap,
-        XKB_STATE_MODE_SERVER_QUERY,
-        &status_
+    struct xkb_state * const state = xkb_state_new_client(
+        machine->base.base.keymap, NULL, &status_
     );
     if (status_ != XKB_SUCCESS) {
         if (status)
@@ -4123,7 +4142,6 @@ xkb_state_new_from_machine(const struct xkb_machine * restrict machine,
         return NULL;
     }
 
-    assert(state->mode == SERVER_COMPANION);
     assert(state->refcnt == 1);
 
     /* Copy machine’s state */
@@ -4886,13 +4904,10 @@ xkb_state_update_event(struct xkb_state * restrict base_state,
                        enum xkb_state_component * restrict changed)
 {
     /* Guard against server-only state */
-    assert(base_state->mode == SERVER_COMPANION ||
-           base_state->mode == LEGACY_MIXED_STATE);
     if (base_state->mode != SERVER_COMPANION &&
         base_state->mode != LEGACY_MIXED_STATE) {
-        log_err(base_state->keymap->ctx, XKB_ERROR_UNEXPECTED_STATE_MODE_,
-                "%s: Unexpected state type %d\n", __func__, base_state->mode);
-        return XKB_ERROR_UNEXPECTED_STATE_MODE;
+        log_unsupported_state_api(__func__, base_state);
+        return XKB_ERROR_UNSUPPORTED_STATE_API;
     }
 
     struct xkb_client_state * const state =

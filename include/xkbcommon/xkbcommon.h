@@ -183,15 +183,14 @@ struct xkb_machine;
  * server serializations, and always exposes a query API for keysyms,
  * modifiers, layout and LEDs.
  *
- * This object serves 3 roles:
+ * @anchor xkb-state-roles This object serves 3 roles:
  * <dl>
  * <dt>*Client* API @anchor state-client-role</dt>
  * <dd>
  * Update the state from server serializations via `xkb_state_update_mask()`,
  * then query it (keysyms, modifiers, layout, LEDs).
  *
- * Use the constructor `xkb_state_new_with_mode()` with
- * `::XKB_STATE_MODE_CLIENT`.
+ * Use the constructor `xkb_state_new_client()`.
  *
  * See the [examples](@ref quick-guide-clients) in the quick guide.
  * </dd>
@@ -202,8 +201,7 @@ struct xkb_machine;
  * [Mealy machine] that processes keyboard input; `xkb_state` is its
  * *observable state*, exposing the query API.
  *
- * Use the constructor `xkb_state_new_from_machine()` (mode:
- * `::XKB_STATE_MODE_SERVER_QUERY`).
+ * Use the constructor `xkb_state_new_from_machine()`.
  *
  * See [examples](@ref quick-guide-wayland-server) in the quick guide.
  * </dd>
@@ -215,8 +213,8 @@ struct xkb_machine;
  * depends on *both* the input and the current internal state (active modifiers,
  * current layout, etc.).
  *
- * - Create it using the constructor `xkb_state_new_with_mode()` with
- *   `::XKB_STATE_MODE_SERVER` or the legacy `xkb_state_new()`.
+ * - Create it using the constructor `xkb_state_new_server()` or the legacy
+ *   `xkb_state_new()`.
  * - Update it via `xkb_state_update_key()` and `xkb_state_update_synthetic()`.
  * - Query it directly via the API common to the client and companion use cases.
  *
@@ -225,7 +223,7 @@ struct xkb_machine;
  * </dd>
  * </dl>
  *
- * See @ref server-client-state and @ref xkb_state_mode for further details.
+ * See @ref server-client-state for further details.
  *
  * @ref_counted{xkb_state,xkb_keymap}
  *
@@ -3248,15 +3246,13 @@ xkb_keymap_key_repeats(struct xkb_keymap *keymap, xkb_keycode_t key);
  * <dl>
  * <dt>*Client* applications</dt>
  * <dd>
- * Create the state object with `xkb_state::xkb_state_new_with_mode()` using
- * `::XKB_STATE_MODE_CLIENT`, then update it via
- * `xkb_state::xkb_state_update_mask()` from server serializations.
+ * Create the state object with `xkb_state::xkb_state_new_client()`, then update
+ * it via `xkb_state::xkb_state_update_mask()` from server serializations.
  * </dd>
  * <dt>*Server* applications not using `xkb_machine`</dt>
  * <dd>
- * Create the state object with `xkb_state::xkb_state_new_with_mode()` using
- * `::XKB_STATE_MODE_SERVER`, or with the legacy
- * `xkb_state::xkb_state_new()` constructor, then update it via
+ * Create the state object with `xkb_state::xkb_state_new_server()`, or with the
+ * legacy `xkb_state::xkb_state_new()` constructor, then update it via
  * `xkb_state::xkb_state_update_key()` for key events and
  * `xkb_state::xkb_state_update_synthetic()` for out-of-band inputs such as
  * layout switchers.
@@ -3264,9 +3260,11 @@ xkb_keymap_key_repeats(struct xkb_keymap *keymap, xkb_keycode_t key);
  * </dl>
  *
  * @warning Some entry points in the `xkb_state` API are only meant for servers
- * and some are only meant for clients. Thus it is recommended to use
- * `xkb_state::xkb_state_new_with_mode()` because it enforces correct usage at
- * runtime and logs misuse as `::XKB_ERROR_UNEXPECTED_STATE_MODE`.
+ * and some are only meant for clients. Thus it is recommended to use the
+ * specialized constructors (i.e. `xkb_state::xkb_state_new_client()`,
+ * `xkb_state::xkb_state_new_server()`,
+ * `xkb_state::xkb_state_new_from_machine()`), because they enforce correct
+ * usage at runtime and log misuse as `::XKB_ERROR_UNSUPPORTED_STATE_API`.
  * Using `xkb_state::xkb_state_new()` does not enforce this: mixing entry
  * points may lead to *incorrect state*.
  *
@@ -5544,124 +5542,125 @@ xkb_machine_process_synthetic(struct xkb_machine *machine,
  */
 
 /**
- * @enum xkb_state_mode
- * Mode for creating a [keyboard state object](@ref xkb_state).
+ * @struct xkb_state_client_config
+ * @ingroup keyboard-client-state
+ * Reserved for future extensions.
  *
- * @sa `xkb_state::xkb_state_new_with_mode()`
+ * @sa `xkb_state::xkb_state_new_client()`
  *
  * @since 1.14.0
  */
-enum xkb_state_mode {
-    /**
-     * State driven by **serialized state updates** via
-     * `xkb_state::xkb_state_update_mask()`.
-     *
-     * Use this mode for *client* applications.
-     *
-     * This is the *recommended* mode for new client applications, as it creates
-     * `xkb_state` objects with much *smaller* memory footprint than with
-     * `xkb_state::xkb_state_new()`.
-     *
-     * @important `xkb_state` objects created with this mode cannot be used
-     * with the following API:
-     * - `xkb_state::xkb_state_update_event()`
-     * - `xkb_state::xkb_state_update_key()`
-     * - `xkb_state::xkb_state_update_synthetic()`
-     * - `xkb_state::xkb_state_update_latched_locked()` *(deprecated)*
-     *
-     * @since 1.14.0
-     */
-    XKB_STATE_MODE_CLIENT = 0,
-    /**
-     * State driven by <strong>[XKB events]</strong> via
-     * `xkb_state::xkb_state_update_event()`.
-     *
-     * Use this mode for an observable state companion to an `xkb_machine` in
-     * *server* applications using the `xkb_machine` API.
-     *
-     * This is the *recommended* mode for new server applications using the
-     * `xkb_machine` API, as it creates `xkb_state` objects with much *smaller*
-     * memory footprint than with `xkb_state::xkb_state_new()`.
-     *
-     * @important `xkb_state` objects created with this mode cannot be used
-     * with the following API:
-     * - `xkb_state::xkb_state_update_mask()`
-     * - `xkb_state::xkb_state_update_key()`
-     * - `xkb_state::xkb_state_update_synthetic()`
-     * - `xkb_state::xkb_state_update_latched_locked()` *(deprecated)*
-     *
-     * @warning Do not pass this value to `xkb_state::xkb_state_new_with_mode()`
-     * directly, unless the corresponding `xkb_machine` has not processed any
-     * input event yet: the result would not be initialized from the machine’s
-     * current state, and cannot be brought back into sync afterward if the
-     * machine already processed events.
-     * Use `xkb_state::xkb_state_new_from_machine()` instead.
-     *
-     * @sa `struct xkb_machine`
-     * @sa `xkb_state::xkb_state_new_from_machine()`
-     *
-     * @since 1.14.0
-     *
-     * [XKB events]: @ref xkb_event
-     */
-    XKB_STATE_MODE_SERVER_QUERY = 1,
-    /**
-     * State driven directly by **key events**, via
-     * `xkb_state::xkb_state_update_key()` or by *synthetic input events*, via
-     * `xkb_state::xkb_state_update_synthetic()`.
-     *
-     * Use this mode for *server* applications that do not use the preferred
-     * full-featured `xkb_machine` API.
-     *
-     * @important Contrary to `xkb_state::xkb_state_new()`, `xkb_state` objects
-     * created with this mode cannot be used with the following API:
-     * - `xkb_state::xkb_state_update_mask()`
-     * - `xkb_state::xkb_state_update_event()`
-     *
-     * @warning Prefer `xkb_machine` for new server applications.
-     * This mode exists for *compatibility* with code predating the
-     * `xkb_machine` API and may be deprecated in a future release.
-     *
-     * @since 1.14.0
-     */
-    XKB_STATE_MODE_SERVER = 2,
-};
+struct xkb_state_client_config;
 
 /**
- * Create a new keyboard state object with an explicit [mode].
+ * Create a new keyboard state object for **client** applications.
  * @memberof xkb_state
+ * @ingroup keyboard-client-state
  *
- * This entry point is intended for both server and client applications.
- * It enables using the optimal implementation for the intended use.
+ * The state is driven by **serialized state updates** via
+ * `xkb_state_update_mask()`.
+ *
+ * This is the *recommended* constructor for new client applications:
+ * - it restricts `xkb_state` operations to a safe client-oriented subset;
+ * - it creates `xkb_state` objects with much *smaller* memory footprint
+ *   than with `xkb_state_new()`.
  *
  * @param[in] keymap
  *   The keymap which the state will use.
  *   @transfer_borrowed{the returned `xkb_state`}
- * @param[in] mode
- *   The [state mode][mode] to use.
+ * @param[in] config
+ *   The configuration to control the state behavior, or `NULL` to use
+ *   the defaults.  Currently only `NULL` is accepted.
  * @param[out] status
- *     Pointer to store the resulting [status code], or `NULL` if not needed.
+ *   Pointer to store the resulting [status code], or `NULL` if not needed.
  *
  * @returns A new keyboard state object, or `NULL` on failure.
  *
  * @post if `status` is not `NULL`, `*status` is set to `::XKB_SUCCESS`
  * on *success* or to an [error code] corresponding to the failure.
  * Possible errors are:
+ * - Errors from ABI @ref abi-struct-resolution.
  * - `::XKB_ERROR_ALLOCATION_FAILURE`
- * - `::XKB_ERROR_UNSUPPORTED_STATE_MODE`
  *
- * @sa `enum xkb_state_mode`
+ * @important `xkb_state` objects created with this constructor cannot be used
+ * with the following API:
+ * - `xkb_state_update_event()`
+ * - `xkb_state_update_key()`
+ * - `xkb_state_update_synthetic()`
+ * - `xkb_state_update_latched_locked()` *(deprecated)*
+ *
+ * @sa `struct xkb_state_client_config`
  *
  * @since 1.14.0
  *
- * [mode]: @ref xkb_state_mode
  * [status code]: @ref xkb_status
  * [error code]: @ref xkb_status
  */
 XKB_EXPORT struct xkb_state *
-xkb_state_new_with_mode(struct xkb_keymap *keymap,
-                        enum xkb_state_mode mode,
-                        enum xkb_status *status);
+xkb_state_new_client(struct xkb_keymap *keymap,
+                     const struct xkb_state_client_config *config,
+                     enum xkb_status *status);
+/**
+ * @struct xkb_state_server_config
+ * @ingroup keyboard-server-state
+ * Reserved for future extensions.
+ *
+ * @sa `xkb_state::xkb_state_new_server()`
+ *
+ * @since 1.14.0
+ */
+struct xkb_state_server_config;
+
+/**
+ * Create a new keyboard state object for **server** applications.
+ * @memberof xkb_state
+ * @ingroup keyboard-server-state
+ *
+ * State driven directly by **key events**, via
+ * `xkb_state_update_key()` or by *synthetic input events*,
+ * via `xkb_state_update_synthetic()`.
+ *
+ * Use this constructor for *server* applications that do not use
+ * the full-featured `xkb_machine` API: it restricts `xkb_state`
+ * operations to a safe server-oriented subset.
+ *
+ * @param[in] keymap
+ *   The keymap which the state will use.
+ *   @transfer_borrowed{the returned `xkb_state`}
+ * @param[in] config
+ *   The configuration to control the state behavior, or `NULL` to use
+ *   the defaults.  Currently only `NULL` is accepted.
+ * @param[out] status
+ *   Pointer to store the resulting [status code], or `NULL` if not needed.
+ *
+ * @returns A new keyboard state object, or `NULL` on failure.
+ *
+ * @post if `status` is not `NULL`, `*status` is set to `::XKB_SUCCESS`
+ * on *success* or to an [error code] corresponding to the failure.
+ * Possible errors are:
+ * - Errors from ABI @ref abi-struct-resolution.
+ * - `::XKB_ERROR_ALLOCATION_FAILURE`
+ *
+ * @important Contrary to `xkb_state_new()`, `xkb_state` objects created
+ * with this constructor cannot be used with the following API:
+ * - `xkb_state_update_mask()`
+ * - `xkb_state_update_event()`
+ *
+ * @note Prefer `xkb_machine` for new server applications.
+ * This constructor exists for *compatibility* with code predating
+ * the `xkb_machine` API.
+ *
+ * @sa `struct xkb_state_server_config`
+ *
+ * @since 1.14.0
+ *
+ * [status code]: @ref xkb_status
+ * [error code]: @ref xkb_status
+ */
+XKB_EXPORT struct xkb_state *
+xkb_state_new_server(struct xkb_keymap *keymap,
+                     const struct xkb_state_server_config *config,
+                     enum xkb_status *status);
 
 /**
  * Create a new keyboard state object as an observer of an `xkb_machine`.
@@ -5669,9 +5668,11 @@ xkb_state_new_with_mode(struct xkb_keymap *keymap,
  * @ingroup keyboard-server-companion-state
  *
  * Constructor for *server* applications using the `xkb_machine` API:
- * - state mode set to `::XKB_STATE_MODE_SERVER_QUERY`;
  * - keymap referenced from @p machine’s keymap;
  * - initialized with @p machine’s state;
+ * - creates `xkb_state` objects with much *smaller* memory footprint
+ *   than with `xkb_state_new()`;
+ * - `xkb_state` operations are restricted to a safe server-oriented subset;
  * - serving as a <em>[query companion]</em> of the corresponding `xkb_machine`.
  *
  * See @ref server-client-state for further information.
@@ -5695,8 +5696,13 @@ xkb_state_new_with_mode(struct xkb_keymap *keymap,
  * Possible errors are:
  * - `::XKB_ERROR_ALLOCATION_FAILURE`
  *
- * @sa `xkb_state_new_with_mode()`
- * @sa `::XKB_STATE_MODE_SERVER_QUERY`
+ * @important `xkb_state` objects created with this constructor
+ * cannot be used with the following API:
+ * - `xkb_state_update_mask()`
+ * - `xkb_state_update_key()`
+ * - `xkb_state_update_synthetic()`
+ * - `xkb_state_update_latched_locked()` *(deprecated)*
+ *
  * @sa `struct xkb_machine`
  *
  * @since 1.14.0
@@ -5717,8 +5723,17 @@ xkb_state_new_from_machine(const struct xkb_machine *machine,
  * @note This is the legacy constructor, predating the `xkb_machine` API.
  * It imposes no restrictions on which update functions may be called,
  * making it easy to accidentally mix incompatible update paths. Prefer
- * `xkb_state::xkb_state_new_with_mode()` for new code, which enforces
- * correct API usage at runtime and optimal performance.
+ * the following specialized constructors, which enforce correct API usage
+ * at runtime and optimal performance:
+ *
+ * <dl>
+ * <dt>Client</dt>
+ * <dd>`xkb_state_new_client()`</dd>
+ * <dt>Server</dt>
+ * <dd>`xkb_state_new_server()`, or better yet: use the `xkb_machine` API</dd>
+ * <dt>Query companion for `xkb_machine`</dt>
+ * <dd>`xkb_state_new_from_machine()`</dd>
+ * </dl>
  *
  * @param[in] keymap
  *   The keymap which the state will use.
@@ -5757,8 +5772,12 @@ xkb_state_unref(struct xkb_state *state);
  *   The keyboard state object.<br/>
  *   @transfer_legacy_immutable_call{state}
  *
- * @returns The [borrowed] keymap which was passed to `xkb_state_new()` or
- * `xkb_state_new_with_mode()` when creating this state object.
+ * @returns The [borrowed] keymap which was passed to the constructor
+ * when creating this state object:
+ * - `xkb_state_new()`
+ * - `xkb_state_new_client()`
+ * - `xkb_state_new_server()`
+ * - `xkb_state_new_from_machine()`
  *
  * @warning This function does not take a new reference on the keymap; you must
  * explicitly reference it yourself if you plan to use it beyond the
@@ -5794,9 +5813,9 @@ xkb_state_get_keymap(struct xkb_state *state);
  * should be used for @p locked_layout, while @p depressed_layout and
  * @p latched_layout are both set to `0`.
  *
- * @important If @p state was not created with `::XKB_STATE_MODE_CLIENT` or
+ * @important If @p state was not created with `xkb_state_new_client()` or
  * `xkb_state_new()`, the call is *rejected* without updating the state,
- * and the misuse is logged as `::XKB_ERROR_UNEXPECTED_STATE_MODE`.
+ * and the misuse is logged as `::XKB_ERROR_UNSUPPORTED_STATE_API`.
  * The return value is `0` in this case, which is indistinguishable from
  * a no-op update.
  *
@@ -5808,7 +5827,7 @@ xkb_state_get_keymap(struct xkb_state *state);
  * @sa `xkb_state_update_synthetic()`
  * @sa `xkb_state_update_event()`
  *
- * @since 1.14.0: Reject call if the [state mode](@ref xkb_state_mode)
+ * @since 1.14.0: Reject call if the [state role](@ref xkb-state-roles)
  * is incorrect.
  */
 XKB_EXPORT enum xkb_state_component
@@ -5846,14 +5865,13 @@ xkb_state_update_mask(struct xkb_state *state,
  *   the mask is set to 0 (`::XKB_STATE_NO_COMPONENT`).
  *
  * @pre @p state must be created with `xkb_state_new_from_machine()`
- * (i.e. with mode `::XKB_STATE_MODE_SERVER_QUERY`) or `xkb_state_new()`,
- * otherwise the call is *rejected* without updating the state and the misuse
- * is logged as `::XKB_ERROR_UNEXPECTED_STATE_MODE`.
+ * or `xkb_state_new()`, otherwise the call is *rejected* without updating the
+ * state and the misuse is logged as `::XKB_ERROR_UNSUPPORTED_STATE_API`.
  *
  * @returns
  * - `::XKB_SUCCESS` on success;
- * - `::XKB_ERROR_UNEXPECTED_STATE_MODE` without updating the state if @p state
- *   was not created with `::XKB_STATE_MODE_SERVER_QUERY` or `xkb_state_new()`.
+ * - `::XKB_ERROR_UNSUPPORTED_STATE_API` without updating the state if @p state
+ *   was not created with `xkb_state_new_from_machine()` or `xkb_state_new()`.
  * - Otherwise another [error code](@ref xkb_status).
  *
  * @note This function returns an error code rather than a state component
@@ -5901,9 +5919,9 @@ xkb_state_update_event(struct xkb_state *state,
  * @param[in]     key       The key being operated.
  * @param[in]     direction The direction of the key operation.
  *
- * @important If @p state was not created with `::XKB_STATE_MODE_SERVER` or
+ * @important If @p state was not created with `xkb_state_new_server()` or
  * `xkb_state_new()`, the call is *rejected* without updating the state,
- * and the misuse is logged as `::XKB_ERROR_UNEXPECTED_STATE_MODE`.
+ * and the misuse is logged as `::XKB_ERROR_UNSUPPORTED_STATE_API`.
  * The return value is `0` in this case, which is indistinguishable from
  * a no-op update.
  *
@@ -5913,7 +5931,7 @@ xkb_state_update_event(struct xkb_state *state,
  *
  * @sa `xkb_state_update_mask()`
  *
- * @since 1.14.0: Reject call if the [state mode](@ref xkb_state_mode)
+ * @since 1.14.0: Reject call if the [state role](@ref xkb-state-roles)
  * is incorrect.
  */
 XKB_EXPORT enum xkb_state_component
@@ -5960,9 +5978,9 @@ xkb_state_update_key(struct xkb_state *state, xkb_keycode_t key,
  *   the update, or `NULL` to ignore.  If nothing in the state has changed, the
  *   mask is set to 0 (`::XKB_STATE_NO_COMPONENT`).
  *
- * @important If @p state was not created with `::XKB_STATE_MODE_SERVER` or
+ * @important If @p state was not created with `xkb_state_new_server()` or
  * `xkb_state_new()`, the call is *rejected* without updating the state,
- * and the misuse is logged as `::XKB_ERROR_UNEXPECTED_STATE_MODE`.
+ * and the misuse is logged as `::XKB_ERROR_UNSUPPORTED_STATE_API`.
  * The return value is `0` in this case, which is indistinguishable from
  * a no-op update.
  *
@@ -5972,8 +5990,8 @@ xkb_state_update_key(struct xkb_state *state, xkb_keycode_t key,
  *
  * @returns
  * - `::XKB_SUCCESS` on success;
- * - `::XKB_ERROR_UNEXPECTED_STATE_MODE` without updating the state if @p state
- *   was not created with `::XKB_STATE_MODE_SERVER` or `xkb_state_new()`.
+ * - `::XKB_ERROR_UNSUPPORTED_STATE_API` without updating the state if @p state
+ *   was not created with `xkb_state_new_server()` or `xkb_state_new()`.
  * - Otherwise another [error code](@ref xkb_status).
  *
  * @note This function returns an error code rather than a state component
@@ -6033,9 +6051,9 @@ xkb_state_update_synthetic(struct xkb_state *state,
  *     Layout to lock. Only considered if @p affect_locked_layout is `true`.
  *     May be out of range (including negative) -- see note above.
  *
- * @important If @p state was not created with `::XKB_STATE_MODE_SERVER` or
+ * @important If @p state was not created with `xkb_state_new_server()` or
  * `xkb_state_new()`, the call is *rejected* without updating the state,
- * and the misuse is logged as `::XKB_ERROR_UNEXPECTED_STATE_MODE`.
+ * and the misuse is logged as `::XKB_ERROR_UNSUPPORTED_STATE_API`.
  * The return value is `0` in this case, which is indistinguishable from
  * a no-op update.
  *
@@ -6045,7 +6063,7 @@ xkb_state_update_synthetic(struct xkb_state *state,
  *
  * @sa `xkb_state_update_synthetic()`
  *
- * @since 1.14.0: Reject call if the [state mode](@ref xkb_state_mode)
+ * @since 1.14.0: Reject call if the [state role](@ref xkb-state-roles)
  * is incorrect.
  */
 XKB_EXPORT enum xkb_state_component
@@ -6279,7 +6297,7 @@ xkb_state_serialize_controls(const struct xkb_state *state,
  *
  * @warning The serialization is lossy and will not survive round trips.
  * It must only be used to feed *client* state objects created with either
- * `::XKB_STATE_MODE_CLIENT` or `xkb_state_new()`, and must not be used to
+ * `xkb_state_new_client()` or `xkb_state_new()`, and must not be used to
  * update the *server* state.
  *
  * @param[in] state
@@ -6309,7 +6327,7 @@ xkb_state_serialize_mods(struct xkb_state *state,
  *
  * @warning The serialization is lossy and will not survive round trips.
  * It must only be used to feed *client* state objects created with either
- * `::XKB_STATE_MODE_CLIENT` or `xkb_state_new()`, and must not be used to
+ * `xkb_state_new_client()` or `xkb_state_new()`, and must not be used to
  * update the *server* state.
  *
  * @param[in] state

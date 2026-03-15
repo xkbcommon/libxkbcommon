@@ -87,18 +87,6 @@
     [encoding]: https://www.x.org/releases/current/doc/xproto/x11protocol.html#keysym_encoding
 
     @sa keysyms
-- id: "unsupported-state-mode"
-  code: 86
-  type: error
-  visibility: public
-  added: 1.14.0
-  description: Unsupported `xkb_state_mode` value
-  details: |
-    Use the following to check if the linked libxkbcommon supports a given mode:
-
-    ```c
-    xkb_feature_supported(XKB_FEATURE_ENUM_STATE_MODE, flag)
-    ```
 - id: "illegal-keycode-alias"
   code: 101
   added: ALWAYS
@@ -383,12 +371,16 @@
   added: 1.7.0
   type: error
   description: "Included files form cycle"
-- id: "unexpected-state-mode"
+- id: "unsupported-state-api"
   code: 399
   type: error
   visibility: public
   added: 1.14.0
-  description: "A `xkb_state` object has an unexpected `xkb_state_mode`"
+  description: "An `xkb_state` object is restricted to a subset of the API"
+  details: |
+    The constructor used to create an `xkb_state` may restrict the subset
+    of the API it may use.
+    See [state roles](@ref xkb-state-roles) for further details.
 - id: "conflicting-key-type-definitions"
   code: 407
   added: ALWAYS
