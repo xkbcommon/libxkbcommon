@@ -8,6 +8,7 @@
 #include <getopt.h>
 #include <locale.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <errno.h>
@@ -26,20 +27,22 @@
 #define ARRAY_SIZE(arr) ((sizeof(arr) / sizeof(*(arr))))
 #define MAX_TYPE_MAP_ENTRIES 100
 
-static uint32_t
-parse_char_or_codepoint(const char *raw) {
+enum { INVALID_UTF8_CODE_POINT = -1 };
+
+static int32_t
+parse_char_or_codepoint(const char *raw)
+{
     size_t raw_length = strlen_safe(raw);
-    size_t length = 0;
 
     if (!raw_length)
         return INVALID_UTF8_CODE_POINT;
 
     /* Try to parse the parameter as a UTF-8 encoded single character */
-    uint32_t codepoint = utf8_next_code_point(raw, raw_length, &length);
+    uint32_t codepoint;
+    const ssize_t length = xkb_utf8_iterate(raw, raw_length, &codepoint);
 
     /* If parsing failed or did not consume all the string, then try other formats */
-    if (codepoint == INVALID_UTF8_CODE_POINT ||
-        length == 0 || length != raw_length) {
+    if (length <= 0 || (size_t)length != raw_length) {
         char *endp;
         long val;
         int base = 10;
@@ -63,9 +66,9 @@ parse_char_or_codepoint(const char *raw) {
             fprintf(stderr, "ERROR: Failed to convert argument to Unicode code point\n");
             return INVALID_UTF8_CODE_POINT;
         }
-        codepoint = (uint32_t) val;
+        codepoint = (uint32_t)val;
     }
-    return codepoint;
+    return (int32_t)codepoint;
 }
 
 static void
@@ -269,15 +272,16 @@ parse_options(int argc, char **argv, bool *verbose,
     *keysym = XKB_KEY_NoSymbol;
     if (!*keysym_mode) {
         /* Try to parse code point */
-        const uint32_t codepoint = parse_char_or_codepoint(argv[optind]);
+        const int32_t codepoint = parse_char_or_codepoint(argv[optind]);
         if (codepoint != INVALID_UTF8_CODE_POINT) {
             /* Valid Unicode codepoint */
-            assert(is_unicode_cp(codepoint));
-            *keysym = xkb_utf32_to_keysym(codepoint);
+            assert(is_unicode_cp((uint32_t)codepoint));
+            *keysym = xkb_utf32_to_keysym((uint32_t)codepoint);
             if (*keysym == XKB_KEY_NoSymbol) {
-                assert(!codepoint || !is_unicode_scalar(codepoint));
+                assert(!codepoint || !is_unicode_scalar((uint32_t)codepoint));
                 fprintf(stderr,
-                        "ERROR: Failed to convert code point to keysym\n");
+                        "ERROR: Failed to convert code point U+%04"PRIX32" "
+                        "to keysym.\n", (uint32_t)codepoint);
                 goto invalid_usage;
             }
         } else {
