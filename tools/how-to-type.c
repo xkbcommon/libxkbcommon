@@ -271,8 +271,11 @@ parse_options(int argc, char **argv, bool *verbose,
         /* Try to parse code point */
         const uint32_t codepoint = parse_char_or_codepoint(argv[optind]);
         if (codepoint != INVALID_UTF8_CODE_POINT) {
+            /* Valid Unicode codepoint */
+            assert(is_unicode_cp(codepoint));
             *keysym = xkb_utf32_to_keysym(codepoint);
             if (*keysym == XKB_KEY_NoSymbol) {
+                assert(!codepoint || !is_unicode_scalar(codepoint));
                 fprintf(stderr,
                         "ERROR: Failed to convert code point to keysym\n");
                 goto invalid_usage;
