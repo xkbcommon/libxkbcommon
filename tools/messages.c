@@ -107,6 +107,7 @@ static const struct xkb_message_entry xkb_messages[] = {
     {XKB_ERROR_KEYMAP_COMPILATION_FAILED, "Keymap compilation failed"},
     {XKB_ERROR_UNSUPPORTED_KEYMAP_SERIALIZATION_FLAGS_, "Unsupported keymap serialization flags"},
     {XKB_ERROR_UNKNOWN_ACTION_TYPE, "Unknown action type"},
+    {XKB_ERROR_UNBALANCED_KEY_EVENT_STREAM, "Unbalanced key event stream"},
     {XKB_ERROR_ABI_FORWARD_COMPAT_, "Abi forward compat"},
     {XKB_WARNING_CONFLICTING_KEY_ACTION, "Conflicting key action"},
     {XKB_WARNING_CONFLICTING_KEY_TYPE_MERGING_GROUPS, "Conflicting key type merging groups"},

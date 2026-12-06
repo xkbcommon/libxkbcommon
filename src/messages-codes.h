@@ -232,6 +232,8 @@ enum xkb_message_code {
     XKB_ERROR_UNSUPPORTED_KEYMAP_SERIALIZATION_FLAGS_ = 829,
     /** Unknown action type */
     XKB_ERROR_UNKNOWN_ACTION_TYPE = 844,
+    /** Unbalanced key event stream */
+    XKB_ERROR_UNBALANCED_KEY_EVENT_STREAM = 870,
     /** ABI forward-compatibility check failed */
     XKB_ERROR_ABI_FORWARD_COMPAT_ = 876,
     /** Warn if there are conflicting actions while merging keys */
