@@ -773,6 +773,13 @@
   description: "Unknown action type"
   details: |
     See @ref key-actions "" for the list of supported actions.
+- id: "unbalanced-key-event-stream"
+  code: 870
+  type: error
+  added: 1.13.3
+  description: "Unbalanced key event stream"
+  details: |
+    The input stream of key events must have balanced key presses and releases.
 - id: "abi-forward-compat"
   code: 876
   type: error
