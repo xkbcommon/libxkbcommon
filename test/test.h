@@ -25,7 +25,7 @@
  * See: https://www.gnu.org/software/automake/manual/html_node/Scripts_002dbased-Testsuites.html */
 #define SKIP_TEST 77
 #define TEST_SETUP_FAILURE 99
-#define TEST_ASSERT_FAILURE -1
+#define TEST_ASSERT_FAILURE (-1)
 
 #define assert_printf(cond, ...) do {                      \
     const bool __cond = (cond);                            \
