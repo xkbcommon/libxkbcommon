@@ -103,6 +103,16 @@
     #define RUN_ISOLATED(...) RUN_ISOLATED_IMPL(__VA_ARGS__)
 #endif
 
+#define assert_failure_impl(suffix, ...) do {     \
+    int code##suffix = EXIT_SUCCESS;              \
+    RUN_ISOLATED_IMPL(code##suffix, __VA_ARGS__); \
+    assert(code##suffix == TEST_ASSERT_FAILURE || \
+           code##suffix == SKIP_TEST);            \
+} while (0)
+
+#define assert_failure_expand(...) assert_failure_impl(__VA_ARGS__)
+#define assert_failure(...) assert_failure_expand(__COUNTER__, __VA_ARGS__)
+
 #define TEST_KEYMAP_COMPILE_FLAGS XKB_KEYMAP_COMPILE_STRICT_MODE
 
 #define TEST_KEYMAP_SERIALIZE_FLAGS (    \
