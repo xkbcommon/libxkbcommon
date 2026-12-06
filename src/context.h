@@ -18,10 +18,37 @@
 #include "rmlvo.h"
 #include "utils.h"
 
-struct xkb_context {
-    ATTR_PRINTF(3, 0) void (*log_fn)(struct xkb_context *ctx,
+/**
+ * A custom function to handle logging messages.
+ * @memberof xkb_context
+ *
+ * @param[in,out] context
+ *   The context in which the logging message was emitted.
+ *   @transfer_borrowed{@p *context}
+ * @param[in] level
+ *   The logging level of the message.
+ * @param[in] format
+ *   The format string, as in `vprintf(3)`.
+ * @param[in] args
+ *   The variable argument list for @a format, as in `vprintf(3)`.
+ *
+ * You may use `xkb_context::xkb_context_set_user_data()` on the context, and
+ * then call `xkb_context::xkb_context_get_user_data()` from within this
+ * function to provide it with additional private context.
+ *
+ * @sa `xkb_context::xkb_context_set_log_fn()`
+ * @sa `xkb_context::xkb_context_set_user_data()`
+ * @sa `xkb_context::xkb_context_get_user_data()`
+ *
+ * @since 1.14.0
+ */
+typedef void (*xkb_context_log_fn_t)(struct xkb_context *context,
                                      enum xkb_log_level level,
-                                     const char *fmt, va_list args);
+                                     const char *format,
+                                     va_list args);
+
+struct xkb_context {
+    ATTR_PRINTF(3, 0) xkb_context_log_fn_t log_fn;
     void *user_data;
     enum xkb_log_level log_level;
     int log_verbosity;
@@ -46,6 +73,9 @@ struct xkb_context {
 
     int refcnt;
 };
+
+XKB_EXPORT_PRIVATE xkb_context_log_fn_t
+xkb_context_get_log_fn(const struct xkb_context *ctx);
 
 char *
 xkb_context_getenv(struct xkb_context *ctx, const char *name);
