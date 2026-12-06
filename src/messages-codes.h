@@ -57,7 +57,9 @@ enum xkb_log_verbosity {
  * @name Codes of the log messages
  */
 enum xkb_message_code {
-    _XKB_LOG_MESSAGE_MIN_CODE = 34,
+    _XKB_LOG_MESSAGE_MIN_CODE = 6,
+    /** Saturated reference counter */
+    XKB_ERROR_SATURATED_REFERENCE_COUNTER = 6,
     /** Warn on malformed number literals */
     XKB_ERROR_MALFORMED_NUMBER_LITERAL = 34,
     /** Conflicting “preserve” entries in a key type */
