@@ -7,8 +7,11 @@
 
 #include "config.h"
 
+#include <stdarg.h>
 #include <stdint.h>
 
+#include "xkbcommon/xkbregistry.h"
+#include "utils.h"
 #include "util-list.h"
 
 struct rxkb_object;
@@ -60,3 +63,35 @@ struct rxkb_object {
     uint32_t refcount;
     struct list link;
 };
+
+static_assert(HAS_TYPE(((struct rxkb_object*)0)->refcount, uint32_t),
+              "refcnt must be uint32_t so that REFCOUNT_MAX is UINT32_MAX");
+#define OBJECT_REFCOUNT_MAX UINT32_MAX
+
+/**
+ * A custom function to handle logging messages.
+ * @memberof rxkb_context
+ *
+ * @param[in,out] context
+ *   The context in which the logging message was emitted.
+ * @param[in] level
+ *   The logging level of the message.
+ * @param[in] format
+ *   The format string, as in `vprintf(3)`.
+ * @param[in] args
+ *   The variable argument list for @a format, as in `vprintf(3)`.
+ *
+ * You may use `rxkb_context::rxkb_context_set_user_data()` on the context, and
+ * then call `rxkb_context::rxkb_context_get_user_data()` from within this
+ * function to provide it with additional private context.
+ *
+ * @sa `rxkb_context::rxkb_context_set_log_fn()`
+ * @sa `rxkb_context::rxkb_context_set_user_data()`
+ * @sa `rxkb_context::rxkb_context_get_user_data()`
+ *
+ * @since 1.14.0
+ */
+typedef void (*rxkb_context_log_fn_t)(struct rxkb_context *context,
+                                      enum rxkb_log_level level,
+                                      const char *format,
+                                      va_list args);

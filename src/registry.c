@@ -59,10 +59,7 @@ struct rxkb_context {
 
     darray(char *) includes;
 
-
-    ATTR_PRINTF(3, 0) void (*log_fn)(struct rxkb_context *ctx,
-                                     enum rxkb_log_level level,
-                                     const char *fmt, va_list args);
+    ATTR_PRINTF(3, 0) rxkb_context_log_fn_t log_fn;
     enum rxkb_log_level log_level;
 
     void *userdata;
@@ -225,11 +222,25 @@ rxkb_object_ref(struct rxkb_object *object)
     /* Either a child (possibly first reference) or a referenced context */
     assert(object->parent || object->refcount);
 
-    object->refcount++;
+    if (object->refcount < OBJECT_REFCOUNT_MAX) {
+        object->refcount++;
 
-    if (object->parent && object->refcount == 1) {
-        /* First external reference on a child: pin the parent */
-        (void)rxkb_object_ref(object->parent);
+        if (object->parent && object->refcount == 1) {
+            /* First external reference on a child: pin the parent */
+            (void)rxkb_object_ref(object->parent);
+        } else if (object->refcount == OBJECT_REFCOUNT_MAX) {
+            /* Ref counter saturation */
+
+            /* Get the context */
+            struct rxkb_object *parent = object;
+            while (parent->parent) parent = parent->parent;
+            struct rxkb_context *ctx =
+                container_of(parent, struct rxkb_context, base);
+
+            log_err(ctx, XKB_ERROR_SATURATED_REFERENCE_COUNTER,
+                    "Saturated reference counter; "
+                    "registry object will not be freed\n");
+        }
     }
 
     return object;
@@ -253,8 +264,15 @@ rxkb_object_unref(struct rxkb_object *object)
         return;
     }
 
-    if (--object->refcount > 0)
+    if (object->refcount == OBJECT_REFCOUNT_MAX) {
+        /* Counter saturated: do nothing */
         return;
+    }
+
+    if (--object->refcount) {
+        /* Remaining references */
+        return;
+    }
 
     if (object->parent) {
         /*

@@ -381,6 +381,169 @@ test_lifetime(void)
     rxkb_layout_unref(l);
 }
 
+static void
+ATTR_PRINTF(3, 0)
+test_registry_log_msg(struct rxkb_context *ctx, enum rxkb_log_level lvl,
+                      const char *msg, va_list args)
+{
+    struct test_log_id_data *test =
+        (struct test_log_id_data *)rxkb_context_get_user_data(ctx);
+    assert(test);
+    char * const log_entry = vasprintf_safe(msg, args);
+    assert(log_entry);
+    if (strstr(log_entry, test->id)) test->count++;
+    free(log_entry);
+    (void)lvl;
+}
+
+static void
+test_max_refcnt(void)
+{
+    /*
+     * Since all registry objects are based on `rxkb_object`, testing saturating
+     * refcount of `rxkb_context`, `rxkb_option_group` and `rxkb_option` is enough
+     * to test all the registry object types.
+     */
+    struct rxkb_context * ctx = test_parse_evdev();
+    assert(ctx);
+    struct rxkb_object *ctx_obj = (struct rxkb_object *)ctx;
+    assert(ctx_obj->refcount == 1);
+
+    struct rxkb_option_group *g = rxkb_option_group_first(ctx);
+    assert(g);
+    struct rxkb_object *obj = (struct rxkb_object *)g;
+    assert(obj->parent == ctx_obj);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    g = rxkb_option_group_ref(g);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+
+    static_assert(XKB_ERROR_SATURATED_REFERENCE_COUNTER == 6, "");
+    struct test_log_id_data saturated_errors  = { .id = "XKB-006" };
+
+    rxkb_context_set_log_level(ctx, RXKB_LOG_LEVEL_ERROR);
+    rxkb_context_set_user_data(ctx, &saturated_errors);
+    rxkb_context_set_log_fn(ctx, test_registry_log_msg);
+
+    /*
+     * Saturate option group
+     */
+
+    obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    /* now at max → exactly one log entry */
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == 2);
+    assert(saturated_errors.count == 1);
+
+    /* no-op, no new warning */
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == 2);
+    assert(saturated_errors.count == 1);
+
+    /* no-op: object not freed */
+    rxkb_option_group_unref(g);
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == 2);
+    assert(saturated_errors.count == 1);
+
+    /* restore so the test doesn’t leak */
+    obj->refcount = 1;
+    /* now really freed (ASan/LSan checks) */
+    rxkb_option_group_unref(g);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    assert(saturated_errors.count == 1);
+
+    /*
+     * Saturate context
+     */
+
+    ctx_obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    /* now at max → exactly one log entry */
+    assert(rxkb_context_ref(ctx));
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* no-op, no new warning */
+    assert(rxkb_context_ref(ctx));
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* no-op: object not freed */
+    rxkb_context_unref(ctx);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* ref on child */
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* saturate child with saturated parent */
+    obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 3);
+    rxkb_option_group_unref(g);
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 3);
+    rxkb_context_unref(ctx);
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 3);
+
+    /* saturate child but not parent */
+    obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    ctx_obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX - 1);
+    assert(saturated_errors.count == 4);
+
+    obj->refcount = 1;
+    rxkb_option_group_unref(g);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX - 2);
+
+    /* grandchild can saturate grandparent if none of its parents are ref’ed */
+    struct rxkb_option *o = rxkb_option_first(g);
+    assert(o);
+    obj = (struct rxkb_object*)o;
+    assert(obj->parent == (struct rxkb_object*)g);
+    ctx_obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    assert(rxkb_option_ref(o));
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 5);
+    assert(rxkb_option_ref(o));
+    assert(obj->refcount == 2);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 5);
+    rxkb_option_unref(o);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    rxkb_option_unref(o);
+    assert(!obj->refcount);
+    assert(!obj->parent->refcount);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 5);
+
+    /* restore refcount so the test doesn’t leak */
+    ctx_obj->refcount = 1;
+    /* now really freed (ASan/LSan checks) */
+    rxkb_context_unref(ctx);
+    assert(saturated_errors.count == 5);
+}
+
 static const char *
 popularity_attr(enum popularity popularity)
 {
@@ -1446,6 +1609,7 @@ main(void)
     test_no_include_paths();
     test_invalid_include();
     test_lifetime();
+    test_max_refcnt();
     test_load_basic();
     test_load_full();
     test_load_merge();
