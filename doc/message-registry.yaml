@@ -19,6 +19,16 @@
 
 # TODO: fix missing detailed description, examples, resolution
 
+- id: "saturated-reference-counter"
+  code: 6
+  type: error
+  added: 1.13.3
+  description: "Saturated reference counter"
+  details: |
+    A reference counter reached its maximum and cannot track further references.
+
+    The corresponding object will allow further calls to `*_ref()`/`*_unref()`,
+    but it will never be freed, thus creating a memory leak.
 - id: "malformed-number-literal"
   code: 34
   added: ALWAYS
