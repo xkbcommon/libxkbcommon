@@ -49,23 +49,24 @@
     #include <sys/wait.h>
     #include <sys/mman.h>
     #include <unistd.h>
-    #define RUN_ISOLATED(code, ret, ...) do {           \
-        __typeof__(ret) *_result = mmap(                \
+    #define RUN_ISOLATED_IMPL(code, ret, shm, ...) do { \
+        (void)&(ret);                                   \
+        __typeof__(ret) *shm = mmap(                    \
             NULL, sizeof(ret),                          \
             PROT_READ | PROT_WRITE,                     \
             MAP_SHARED | MAP_ANONYMOUS, -1, 0           \
         );                                              \
-        if (_result == MAP_FAILED) {                    \
+        if (shm == MAP_FAILED) {                        \
             (code) = TEST_SETUP_FAILURE;                \
             break;                                      \
         }                                               \
         pid_t _pid = fork();                            \
         if (_pid == -1) {                               \
             (code) = TEST_SETUP_FAILURE;                \
-            munmap(_result, sizeof(ret));               \
+            munmap(shm, sizeof(ret));                   \
         } else if (_pid == 0) {                         \
             __VA_ARGS__;                                \
-            *_result = (ret);                           \
+            *shm = (ret);                               \
             _exit(EXIT_SUCCESS);                        \
         } else {                                        \
             int _status;                                \
@@ -74,22 +75,32 @@
                 WTERMSIG(_status) == SIGABRT) {         \
                 /* assert failure */                    \
                 (code) = TEST_ASSERT_FAILURE;           \
+                (ret) = *shm;                           \
             } else if (WIFEXITED(_status)) {            \
+                /* propagate child’s own return code */ \
                 (code) = WEXITSTATUS(_status);          \
-                /* propagate child's own return code */ \
-                (ret) = *_result;                       \
+                (ret) = *shm;                           \
             } else {                                    \
                 /* killed by other signal */            \
                 (code) = EXIT_FAILURE;                  \
             }                                           \
-            munmap(_result, sizeof(ret));               \
+            munmap(shm, sizeof(ret));                   \
         }                                               \
     } while (0)
+    #define RUN_ISOLATED_EXPAND3(...) RUN_ISOLATED_IMPL(__VA_ARGS__)
+    #define RUN_ISOLATED_EXPAND2(code, ret, suffix, ...) \
+        RUN_ISOLATED_EXPAND3(code, ret, ret##_shared##suffix, __VA_ARGS__)
+    #define RUN_ISOLATED_EXPAND1(code, ret, suffix, ...) \
+        RUN_ISOLATED_EXPAND2(code, ret, suffix, __VA_ARGS__)
+    #define RUN_ISOLATED(code, ret, ...) \
+        RUN_ISOLATED_EXPAND1(code, ret, __COUNTER__, __VA_ARGS__)
 #else
     /* Skip assert-death tests or use a stub */
-    #define RUN_ISOLATED(code, ret, ...) do { \
-        (code) = SKIP_TEST;                   \
+    #define RUN_ISOLATED_IMPL(code, ret, ...) do {\
+        (void)&(ret);                             \
+        (code) = SKIP_TEST;                       \
     } while (0)
+    #define RUN_ISOLATED(...) RUN_ISOLATED_IMPL(__VA_ARGS__)
 #endif
 
 #define TEST_KEYMAP_COMPILE_FLAGS XKB_KEYMAP_COMPILE_STRICT_MODE
