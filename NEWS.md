@@ -393,6 +393,7 @@ xkbcommon [1.14.0-beta2] – 2026-09-10
   modifiers combos, e.g. to make `Control+Alt` map to `LevelThree` (`AltGr`).
   This helps improving *compatibility* across platforms.
   ([#914](https://github.com/xkbcommon/libxkbcommon/issues/914))
+- Added `xkb_context_log_fn_t` typedef.
 
 ### Fixes
 
