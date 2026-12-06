@@ -1,3 +1,42 @@
+libxkbcommon [1.13.3] – 2026-12-07
+==================================
+
+[1.13.3]: https://github.com/xkbcommon/libxkbcommon/tree/xkbcommon-1.13.3
+
+## API
+
+### New
+
+- Updated keysyms case mappings to cover full <strong>[Unicode 18.0]</strong>.
+
+[Unicode 18.0]: https://www.unicode.org/versions/Unicode18.0.0/
+
+### Fixes
+
+- Fixed undefined behavior (signed integer overflow) in the reference counters of
+  `xkb_context`, `xkb_keymap`, `xkb_state`, `xkb_compose_table` and `xkb_compose_state`.
+
+  Note that it is very unlikely, because it requires billions of references to a single
+  object, or a bogus stream of key events with billions of presses and no release.
+  ([#1136](https://github.com/xkbcommon/libxkbcommon/issues/1136))
+- Fixed a use-after-free when the reference counter of an object *wraps around:*
+  a release could free an object that was still referenced.
+  The counters of `xkb_context`, `xkb_keymap`, `xkb_rmlvo_builder`, `xkb_state`,
+  `xkb_compose_table`, `xkb_compose_state` and of all `rxkb_*` objects are now
+  *saturating*: once one reaches its maximum, `*_ref()` and `*_unref()` leave it
+  unchanged, so the object is never freed (a bounded leak) and the error
+  [XKB-006](@ref XKB-006) is logged once.
+
+  Note that it is very unlikely, because it requires billions of references to
+  a single object.
+- **xkbregistry**: fixed use-after-free when a child object (model, layout,
+  option, ISO 639/3166 code) outlived its context: holding a reference on any
+  object now keeps the whole context alive until it is released. Objects are
+  freed together with their context, never individually.
+- Fixed UTF-8 decoding accepting ill-formed input: overlong encodings and
+  code points beyond U+10FFFF are now rejected.
+
+
 libxkbcommon [1.13.2] – 2026-05-30
 ==================================
 
@@ -269,9 +308,6 @@ The highlight of this release is the performance improvements for keymap handlin
   compatibility entries anymore. Use `xkb_keymap::xkb_keymap_get_as_string2()`
   with `::XKB_KEYMAP_SERIALIZE_KEEP_UNUSED` to get the previous behavior.
   ([#769](https://github.com/xkbcommon/libxkbcommon/issues/769))
-- Updated keysyms case mappings to cover full <strong>[Unicode 17.0]</strong>.
-
-[Unicode 17.0]: https://www.unicode.org/versions/Unicode17.0.0/
 
 ### Deprecated
 
@@ -312,6 +348,7 @@ The highlight of this release is the performance improvements for keymap handlin
   - `XKB_KEY_XF86Fn_S`
   - `XKB_KEY_XF86Fn_B`
   - `XKB_KEY_XF86PerformanceMode`
+- Updated keysyms case mappings to cover full <strong>[Unicode 17.0]</strong>.
 - Enable to parse the full range of keycodes `0 .. 0xfffffffe`, which was
   previously limited to `0 .. 0xfff`.
   ([#849](https://github.com/xkbcommon/libxkbcommon/issues/849))
@@ -320,6 +357,8 @@ The highlight of this release is the performance improvements for keymap handlin
   various ways to [specify a user Compose file].
 
   [specify a user Compose file]: @ref xkb_compose_table::xkb_compose_table_new_from_locale()
+
+[Unicode 17.0]: https://www.unicode.org/versions/Unicode17.0.0/
 
 
 ## Tools
