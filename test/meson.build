@@ -413,12 +413,13 @@ if get_option('enable-x11')
     )
 endif
 if get_option('enable-xkbregistry')
+    dep_dl = cc.find_library('dl', required: false)
     test(
         'registry',
         executable(
             'registry',
             'registry.c',
-            dependencies: [dep_libxkbregistry, dep_libxml, test_dep],
+            dependencies: [dep_libxkbregistry, dep_libxml, dep_dl, test_dep],
         ),
         env: test_env,
     )
