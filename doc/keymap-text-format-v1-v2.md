@@ -2714,7 +2714,8 @@ The formats `::XKB_KEYMAP_FORMAT_TEXT_V1` (all xkbcommon versions) and
 `::XKB_KEYMAP_FORMAT_TEXT_V2` (xkbcommon < 1.14) accepts only a *single
 [X11 core modifier][core modifier]*.
 
-Since xkbcommon 1.14, any modifier *mask* expression can be used in `::XKB_KEYMAP_FORMAT_TEXT_V2`:
+@anchor modmap-mask-expression Since xkbcommon 1.14, any modifier *mask*
+expression can be used in `::XKB_KEYMAP_FORMAT_TEXT_V2`:
 
 <dl>
 <dt>[X11 core modifiers][core modifier]</dt>

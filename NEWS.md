@@ -69,11 +69,11 @@ xkbcommon [1.14.0-beta2] – 2026-09-10
   // Resolved
   key <AB01> { [RedirectKey(keycode=<AB01>, …) ] };
   ```
-- Added the following features for [modifier maps] in the [keymap format v2]\&
+- Added the following features for [modifier maps] in the [keymap format v2]&zwnj;
   ([#1052](https://github.com/xkbcommon/libxkbcommon/issues/1052)):
 
   <dl>
-  <dt>Modifiers mask expression</dt>
+  <dt>[Modifiers mask expression](@ref modmap-mask-expression)</dt>
   <dd>
   ```c
   modifier_map Shift { … };
@@ -346,14 +346,14 @@ xkbcommon [1.14.0-beta2] – 2026-09-10
 - Added support for [`RedirectKey()`](@ref redirect-key-action) action.
   Please note that full support requires using the `xkb_machine` API.
   ([#145](https://github.com/xkbcommon/libxkbcommon/issues/145))
-- Added suport for [mouse keys](@ref XKB_KEYBOARD_CONTROL_MOUSE_KEYS).
+- Added support for [mouse keys](@ref XKB_KEYBOARD_CONTROL_MOUSE_KEYS).
   The following actions are now effectual when using the `xkb_machine` API
   ([#915](https://github.com/xkbcommon/libxkbcommon/issues/915)):
   - [`MovePointer()`](@ref move-pointer-action)
   - [`PointerButton()`](@ref pointer-button-action)
   - [`LockPointerButton()`](@ref pointer-lock-button-action)
   - [`SetPointerDefault()`](@ref pointer-set-default-button)
-- Added suport for [server actions](@ref XKB_MACHINE_SERVER_ACTIONS).
+- Added support for [server actions](@ref XKB_MACHINE_SERVER_ACTIONS).
   The following actions are now effectual when using the `xkb_machine` API
   with `::XKB_MACHINE_SERVER_ACTIONS` enabled
   ([#1089](https://github.com/xkbcommon/libxkbcommon/issues/1089)):
@@ -516,8 +516,8 @@ xkbcommon [1.14.0-beta2] – 2026-09-10
 
 ## Full changelog
 
-[1.13.2 → 1.14.0-beta1](https://github.com/xkbcommon/libxkbcommon/compare/xkbcommon-1.13.2...xkbcommon-1.14.0-beta1)
-[1.14.0-beta1 → 1.14.0-beta2](https://github.com/xkbcommon/libxkbcommon/compare/xkbcommon-1.14.0-beta1...xkbcommon-1.14.0-beta2)
+- [1.13.2 → 1.14.0-beta1](https://github.com/xkbcommon/libxkbcommon/compare/xkbcommon-1.13.2...xkbcommon-1.14.0-beta1)
+- [1.14.0-beta1 → 1.14.0-beta2](https://github.com/xkbcommon/libxkbcommon/compare/xkbcommon-1.14.0-beta1...xkbcommon-1.14.0-beta2)
 
 
 xkbcommon [1.13.2] – 2026-05-30
