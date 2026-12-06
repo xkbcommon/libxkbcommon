@@ -290,7 +290,7 @@ unmap_file(char *string, size_t size);
 static inline bool
 check_eaccess(const char *path, int mode)
 {
-#if defined(HAVE_EACCESS)
+#ifdef HAVE_EACCESS
     if (eaccess(path, mode) != 0)
         return false;
 #elif defined(HAVE_EUIDACCESS)
@@ -304,7 +304,7 @@ check_eaccess(const char *path, int mode)
 FILE*
 open_file(const char *path);
 
-#if defined(HAVE_SECURE_GETENV)
+#ifdef HAVE_SECURE_GETENV
 # define secure_getenv secure_getenv
 #elif defined(HAVE___SECURE_GETENV)
 # define secure_getenv __secure_getenv
@@ -312,7 +312,7 @@ open_file(const char *path);
 # define secure_getenv getenv
 #endif
 
-#if defined(HAVE___BUILTIN_EXPECT)
+#ifdef HAVE___BUILTIN_EXPECT
 # define likely(x)   __builtin_expect(!!(x), 1)
 # define unlikely(x) __builtin_expect(!!(x), 0)
 #else
@@ -335,7 +335,7 @@ open_file(const char *path);
 # define XKB_EXPORT_PRIVATE
 #endif
 
-#if defined(__MINGW32__)
+#ifdef __MINGW32__
 # define ATTR_PRINTF(x,y) __attribute__((__format__(__MINGW_PRINTF_FORMAT, x, y)))
 #elif defined(__GNUC__)
 # define ATTR_PRINTF(x,y) __attribute__((__format__(__printf__, x, y)))
@@ -343,25 +343,25 @@ open_file(const char *path);
 # define ATTR_PRINTF(x,y)
 #endif
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 # define ATTR_NORETURN __attribute__((__noreturn__))
 #else
 # define ATTR_NORETURN
 #endif /* GNUC  */
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 #define ATTR_MALLOC  __attribute__((__malloc__))
 #else
 #define ATTR_MALLOC
 #endif
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 # define ATTR_NULL_SENTINEL __attribute__((__sentinel__))
 #else
 # define ATTR_NULL_SENTINEL
 #endif
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 #define ATTR_PACKED  __attribute__((__packed__))
 #else
 #define ATTR_PACKED
