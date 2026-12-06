@@ -22,6 +22,7 @@
 #include "src/features/enums.h"
 #include "src/keysym.h"
 #include "src/keymap.h"
+#include "src/messages-codes.h"
 #include "src/state-priv.h"
 #include "src/utils.h"
 #include "state.h"
@@ -6277,6 +6278,80 @@ test_overlays(struct xkb_context *context)
 }
 
 static void
+test_overlays_counters(struct xkb_context *ctx)
+{
+    static const char keymap_str[] =
+        "xkb_keymap {\n"
+        "  xkb_keycodes { <AE01> = 10; <KP1> = 87; };\n"
+        "  xkb_symbols { key <AE01> { overlay1 = <KP1> }; };\n"
+        "};";
+    struct xkb_keymap * const keymap = xkb_keymap_new_from_buffer(
+        ctx, keymap_str, sizeof(keymap_str),
+        XKB_KEYMAP_FORMAT_TEXT_V1, XKB_KEYMAP_COMPILE_NO_FLAGS
+    );
+    assert(keymap);
+    struct xkb_machine_builder *builder =
+        xkb_machine_builder_new(keymap, NULL, NULL);
+    assert(builder);
+    xkb_keymap_unref(keymap);
+    struct xkb_machine *sm = xkb_machine_new(builder, NULL);
+    assert(sm);
+    xkb_machine_builder_unref(builder);
+    struct xkb_state *state = xkb_machine_get_state(sm);
+    assert(state);
+
+    assert(xkb_state_get_refcnt(state) == 1);
+
+    const enum xkb_action_controls overlay1 = overlays_to_controls(0x1);
+    const struct xkb_state_components_update components_update = {
+        .size = sizeof(components_update),
+        .components = XKB_STATE_CONTROLS_EFFECTIVE,
+        .affect_controls = UINT32_MAX,
+        .controls = (uint32_t)overlay1,
+    };
+    const struct xkb_synthetic_update state_update = {
+        .size = sizeof(state_update),
+        .components = &components_update,
+    };
+    struct xkb_events *events = xkb_events_new(ctx, NULL, NULL);
+    assert(events);
+    assert(xkb_machine_process_synthetic(sm, &state_update, events) ==
+            XKB_SUCCESS);
+    assert(xkb_machine_process_key
+           (sm, KEY_1 + EVDEV_OFFSET, XKB_KEY_DOWN, events) == XKB_SUCCESS);
+    const struct xkb_event *event = xkb_events_next(events);
+    assert(event);
+    assert(xkb_event_get_type(event) == XKB_EVENT_TYPE_KEY);
+    xkb_keycode_t keycode;
+    enum xkb_key_direction direction;
+    assert(xkb_event_get_keycode(event, &keycode, &direction) == XKB_SUCCESS);
+    assert(keycode == KEY_KP1 + EVDEV_OFFSET);
+    size_t num_overlay_keys = 0;
+    /* Overflow is unreachable in practice; this only exercises the expected behavior */
+    assert(xkb_overlaid_key_saturate_all(sm, &num_overlay_keys) ==
+           XKB_SUCCESS);
+    assert(num_overlay_keys == 1);
+    assert(xkb_machine_process_key
+           (sm, KEY_1 + EVDEV_OFFSET, XKB_KEY_DOWN, events) == XKB_SUCCESS);
+    event = xkb_events_next(events);
+    assert(event);
+    assert(xkb_event_get_type(event) == XKB_EVENT_TYPE_KEY);
+    assert(xkb_event_get_keycode(event, &keycode, &direction) == XKB_SUCCESS);
+    assert(keycode == KEY_KP1 + EVDEV_OFFSET);
+    /* Following key release is unbalanced after overflow */
+    assert(xkb_machine_process_key
+           (sm, KEY_1 + EVDEV_OFFSET, XKB_KEY_UP, events) == XKB_SUCCESS);
+    event = xkb_events_next(events);
+    assert(event);
+    assert(xkb_event_get_type(event) == XKB_EVENT_TYPE_KEY);
+    assert(xkb_event_get_keycode(event, &keycode, &direction) == XKB_SUCCESS);
+    assert(keycode == KEY_1 + EVDEV_OFFSET);
+
+    xkb_events_destroy(events);
+    xkb_machine_unref(sm);
+}
+
+static void
 test_modifiers_tweak(struct xkb_context *context)
 {
     struct xkb_keymap * const keymap =
@@ -7522,6 +7597,7 @@ main(void)
     test_mouse_keys(context);
     test_server_actions(context);
     test_overlays(context);
+    test_overlays_counters(context);
     test_modifiers_tweak(context);
     test_shortcuts_tweak(context);
     test_xkb_machine_builder_mods_remap_update(context);

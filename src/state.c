@@ -225,8 +225,27 @@ struct xkb_overlaid_key {
     const struct xkb_key *old;
     /** The target key */
     const struct xkb_key *new;
-    /** Counter of key currently down */
-    int refcnt;
+    /**
+     * Counter of #old key unbalanced presses.
+     *
+     * A normal input is a balanced stream of key press/release, so this
+     * counter is expected to stay tiny. Two stream characteristics
+     * are considered bogus:
+     *
+     * 1. A high number of key presses before their corresponding release,
+     *    resulting in the counter overflowing.
+     * 2. An unbalanced stream may leave a key stuck on an overlay.
+     *
+     * Handling a bogus stream must not break the invariant “a balanced
+     * input produces balanced key events”. Mitigating 1) requires a counter
+     * with a big capacity. This also mitigates 2) by keeping the behavior
+     * *stable* and *predictable* before overflow: if a key would be stuck
+     * without overlays, with overlays it sticks on a *constant* keycode too.
+     * However there is no more guarantee once reaching overflow.
+     *
+     * 64 bits makes overflow unreachable: about 584 years at 1 ns per event.
+     */
+    uint64_t refcnt;
 };
 
 struct xkb_shortcuts_config_entry {
@@ -4429,6 +4448,20 @@ undo_tweaks(const struct xkb_state *state,
     }
 }
 
+enum xkb_status
+xkb_overlaid_key_saturate_all(struct xkb_machine *sm, size_t *count)
+{
+    *count = 0;
+    struct xkb_overlaid_key *entry;
+    darray_foreach(entry, sm->overlays.keys) {
+        if (entry->old) {
+            entry->refcnt = (__typeof__(entry->refcnt))-1;
+            (*count)++;
+        }
+    }
+    return XKB_SUCCESS;
+}
+
 static const struct xkb_key *
 process_overlayable_key(struct xkb_machine *sm,
                         const struct xkb_key * key,
@@ -4439,9 +4472,15 @@ process_overlayable_key(struct xkb_machine *sm,
     struct xkb_overlaid_key *available_entry = NULL;
     darray_foreach(entry, sm->overlays.keys) {
         if (entry->old == key) {
-            /* Maintain the key overlaid */
+            /*
+             * Maintain the key overlaid.
+             *
+             * NOTE: ref counter overflow is not handled because it is
+             * unreachable, see the `xkb_overlaid_key::refcnt` note.
+             */
             switch (direction) {
             case XKB_KEY_DOWN:
+                /* See xkb_overlaid_key::refcnt note on unreachable overflow */
                 entry->refcnt++;
                 break;
             case XKB_KEY_REPEATED:
@@ -4451,7 +4490,7 @@ process_overlayable_key(struct xkb_machine *sm,
                 entry->refcnt--;
                 break;
             }
-            if (entry->refcnt <= 0)
+            if (!entry->refcnt)
                 entry->old = NULL;
             return entry->new;
         } else if (!entry->old && !available_entry) {
