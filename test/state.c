@@ -597,6 +597,7 @@ test_state_modes(struct xkb_context *ctx)
             }
         };
         #endif
+        changed = 0;
         RUN_ISOLATED(code, changed,
             const enum xkb_status status_ =
                 xkb_state_update_event(state, &event, &changed);
@@ -612,6 +613,7 @@ test_state_modes(struct xkb_context *ctx)
                       tests[t].update_event.changed, changed, "%d");
         }
 
+        changed = 0;
         RUN_ISOLATED(code, changed,
             changed = xkb_state_update_key(state, KEY_LEFTALT + EVDEV_OFFSET,
                                            XKB_KEY_DOWN);
@@ -624,6 +626,7 @@ test_state_modes(struct xkb_context *ctx)
             assert_eq("update_key: changed", tests[t].update_key, changed, "%d");
         }
 
+        changed = 0;
         RUN_ISOLATED(code, changed,
             changed = xkb_state_update_latched_locked(
                 state,
