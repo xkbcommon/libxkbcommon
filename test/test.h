@@ -15,6 +15,7 @@
 #define _XKBCOMMON_COMPAT_H
 #include "xkbcommon/xkbcommon.h"
 #include "xkbcommon/xkbcommon-compose.h"
+#include "src/context.h"
 #include "src/messages-codes.h"
 #include "utils.h"
 
