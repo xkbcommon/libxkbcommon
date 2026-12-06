@@ -84,6 +84,132 @@ test_state_max_refcnt(struct xkb_context *ctx)
     xkb_context_log_restore_config(ctx, &backup);
 }
 
+static void
+test_state_filter_refcnt(struct xkb_context *ctx)
+{
+
+    static const char keymap_str[] =
+        "xkb_keymap {\n"
+        "  xkb_keycodes { <> = 1; <LCTL> = 37; <RALT> = 108; };\n"
+        "  xkb_symbols {\n"
+        "    key <> {[1], [2]};\n"
+        "    key <LCTL> {[SetMods(mods=Control)]};\n"
+        "    key <RALT> {[SetGroup(group=+1)]};\n"
+        "  };\n"
+        "};";
+    struct xkb_keymap * const keymap = xkb_keymap_new_from_buffer(
+        ctx, keymap_str, sizeof(keymap_str),
+        XKB_KEYMAP_FORMAT_TEXT_V1, XKB_KEYMAP_COMPILE_NO_FLAGS
+    );
+    assert(keymap);
+    struct xkb_state *state = xkb_state_new(keymap);
+    assert(state);
+    xkb_keymap_unref(keymap);
+
+    assert(xkb_state_get_refcnt(state) == 1);
+
+    static_assert(XKB_ERROR_UNBALANCED_KEY_EVENT_STREAM == 870, "");
+    struct test_log_id_data unbalanced_errors  = {.id = "XKB-870" };
+    struct test_log_msg_func_config log_msg_config_tests[] = {
+        { .f = test_log_id_func, .data = &unbalanced_errors },
+    };
+    struct test_log_msg_config log_msg_config = {
+        .tests = log_msg_config_tests,
+        .num_tests = ARRAY_SIZE(log_msg_config_tests),
+    };
+
+    struct xkb_context_log_config_backup backup;
+    xkb_context_log_backup_config(ctx, &backup);
+
+    xkb_context_set_log_level(ctx, XKB_LOG_LEVEL_ERROR);
+    xkb_context_set_user_data(ctx, &log_msg_config);
+    xkb_context_set_log_fn(ctx, test_log_msg);
+
+    static const xkb_mod_mask_t ctrl = (UINT32_C(1) << XKB_MOD_INDEX_CTRL);
+    struct {
+        const char *action;
+        uint32_t (*get)(struct xkb_state *state, enum xkb_state_component type);
+        xkb_keycode_t key;
+        enum xkb_state_component changed;
+        uint32_t on; /* mods mask or group */
+    } filter_tests[] = {
+        {
+            .action = "SetMods",
+            .get = &xkb_state_serialize_mods,
+            .key = KEY_LEFTCTRL + EVDEV_OFFSET,
+            .changed = (XKB_STATE_MODS_DEPRESSED | XKB_STATE_MODS_EFFECTIVE),
+            .on = ctrl,
+        },
+        {
+            .action = "SetGroup",
+            .get = &xkb_state_serialize_layout,
+            .key = KEY_RIGHTALT + EVDEV_OFFSET,
+            .changed = (XKB_STATE_LAYOUT_DEPRESSED | XKB_STATE_LAYOUT_EFFECTIVE),
+            .on = 1, /* group */
+        }
+    };
+    static_assert(HAS_TYPE(filter_tests->on, xkb_mod_mask_t), "");
+    static_assert(HAS_TYPE(filter_tests->on, xkb_layout_index_t), "");
+
+    for (size_t t = 0; t < ARRAY_SIZE(filter_tests); t++) {
+        fprintf(stderr, "------\n*** %s: #%zu, %s ***\n",
+                __func__, t, filter_tests[t].action);
+
+        unbalanced_errors.count = 0;
+        const xkb_keycode_t kc = filter_tests[t].key;
+        const enum xkb_state_component changed_ref = filter_tests[t].changed;
+        enum xkb_state_component changed;
+        assert(filter_tests[t].get(state, changed_ref) == 0);
+
+        /* Finite stream: DOWN, DOWN, UP, UP */
+        changed = xkb_state_update_key(state, kc, XKB_KEY_DOWN);
+        assert(changed == changed_ref);
+        assert(filter_tests[t].get(state, changed_ref) == filter_tests[t].on);
+        changed = xkb_state_update_key(state, kc, XKB_KEY_DOWN);
+        assert(changed == 0);
+        assert(filter_tests[t].get(state, changed_ref) == filter_tests[t].on);
+        changed = xkb_state_update_key(state, kc, XKB_KEY_UP);
+        assert(changed == 0);
+        assert(filter_tests[t].get(state, changed_ref) == filter_tests[t].on);
+        changed = xkb_state_update_key(state, kc, XKB_KEY_UP);
+        assert(changed == changed_ref);
+        assert(filter_tests[t].get(state, changed_ref) == 0);
+        assert(unbalanced_errors.count == 0);
+
+        /* Overflow: the excess press is consumed and the filter released */
+        changed = xkb_state_update_key(state, kc, XKB_KEY_DOWN);
+        assert(changed == changed_ref);
+        assert(filter_tests[t].get(state, changed_ref) == filter_tests[t].on);
+        /* Saturation */
+        size_t num_filters;
+        assert(xkb_filter_saturate_all(state, &num_filters) == XKB_SUCCESS);
+        assert(num_filters == 1);
+        changed = xkb_state_update_key(state, kc, XKB_KEY_DOWN);
+        assert(changed == changed_ref);
+        assert(filter_tests[t].get(state, changed_ref) == 0);
+        assert(unbalanced_errors.count == 1);
+
+        /* The pending releases are ignored: nothing changes */
+        changed = xkb_state_update_key(state, kc, XKB_KEY_UP);
+        assert(changed == 0);
+        assert(filter_tests[t].get(state, changed_ref) == 0);
+        assert(unbalanced_errors.count == 1);
+
+        /* A subsequent balanced press/release */
+        changed = xkb_state_update_key(state, kc, XKB_KEY_DOWN);
+        assert(changed == changed_ref);
+        assert(filter_tests[t].get(state, changed_ref) == filter_tests[t].on);
+        changed = xkb_state_update_key(state, kc, XKB_KEY_UP);
+        assert(changed == changed_ref);
+        assert(filter_tests[t].get(state, changed_ref) == 0);
+        assert(unbalanced_errors.count == 1);
+    }
+
+    xkb_state_unref(state);
+
+    xkb_context_log_restore_config(ctx, &backup);
+}
+
 /* Reference implementation from XkbAdjustGroup in Xorg xserver */
 static int32_t
 group_wrap_ref(int32_t g, int32_t num_groups)
@@ -4072,6 +4198,7 @@ main(void)
     xkb_keymap_unref(keymap);
 
     test_state_max_refcnt(context);
+    test_state_filter_refcnt(context);
 
     test_group_wrap(context);
     test_state_modes(context);
