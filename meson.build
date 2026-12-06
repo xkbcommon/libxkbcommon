@@ -1461,12 +1461,28 @@ You can disable the documentation with -Denable-docs=false.''')
         install_dir: docdir,
         build_by_default: true,
     )
+
+    fix_nested_links = find_program(
+        meson.project_source_root() / 'scripts' / 'fix-nested-links.py',
+    )
+    doc_fix = custom_target(
+        'doxygen-post',
+        input: [doc_gen],
+        output: 'html-post',  # Fake: trick meson to rebuild
+        command: [
+            fix_nested_links,
+            meson.current_build_dir() / 'html/release-notes.html',
+        ],
+        install: false,
+        build_by_default: true,
+    )
+
     if get_option('enable-cool-uris')
         ensure_stable_urls = find_program('scripts'/'ensure-stable-doc-urls.py')
         custom_target(
             'doc-cool-uris',
-            input: [doc_gen, 'doc'/'cool-uris.yaml'],
-            output: 'html-xtra',
+            input: [doc_gen, doc_fix, 'doc'/'cool-uris.yaml'],
+            output: 'html-xtra',  # Fake: trick meson to rebuild
             command: [
                 ensure_stable_urls,
                 'generate-redirections',
