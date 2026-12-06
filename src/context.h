@@ -42,7 +42,7 @@ struct xkb_context {
     bool use_secure_getenv : 1;
     bool pending_default_includes : 1;
 
-    int refcnt;
+    unsigned int refcnt;
 };
 
 XKB_EXPORT_PRIVATE xkb_context_log_fn_t
