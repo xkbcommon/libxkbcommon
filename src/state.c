@@ -28,6 +28,7 @@
 #include "xkbcommon/xkbcommon.h"
 #include "keymap.h"
 #include "keysym.h"
+#include "state-priv.h"
 #include "utf8.h"
 
 struct xkb_filter {
@@ -78,7 +79,7 @@ struct xkb_state {
      */
     int16_t mod_key_count[XKB_MAX_MODS];
 
-    int refcnt;
+    unsigned int refcnt;
     darray(struct xkb_filter) filters;
     struct xkb_keymap *keymap;
 };
@@ -885,25 +886,55 @@ xkb_state_new(struct xkb_keymap *keymap)
     return state;
 }
 
+static_assert(HAS_TYPE(((struct xkb_state*)0)->refcnt, unsigned int),
+              "refcnt must be unsigned int so that REFCOUNT_MAX is UINT_MAX");
+#define STATE_REFCOUNT_MAX UINT_MAX
+
 struct xkb_state *
 xkb_state_ref(struct xkb_state *state)
 {
-    assert(state->refcnt > 0);
-    state->refcnt++;
+    assert(state->refcnt);
+    if (state->refcnt < STATE_REFCOUNT_MAX) {
+        state->refcnt++;
+        if (state->refcnt == STATE_REFCOUNT_MAX) {
+            log_err_func1(state->keymap->ctx,
+                          XKB_ERROR_SATURATED_REFERENCE_COUNTER,
+                          "Saturated reference counter; "
+                          "xkb_state object will not be freed\n");
+        }
+    }
     return state;
 }
 
 void
 xkb_state_unref(struct xkb_state *state)
 {
-    assert(!state || state->refcnt > 0);
-    if (!state || --state->refcnt > 0)
+    assert(!state || state->refcnt);
+    if (!state || state->refcnt == STATE_REFCOUNT_MAX)
+        return;
+    if (--state->refcnt)
         return;
 
     xkb_keymap_unref(state->keymap);
     darray_free(state->filters);
     free(state);
 }
+
+#undef STATE_REFCOUNT_MAX
+
+unsigned int
+xkb_state_get_refcnt(struct xkb_state *state)
+{
+    return state->refcnt;
+}
+
+void
+xkb_state_set_refcnt(struct xkb_state *state, unsigned int refcnt)
+{
+    assert(refcnt);
+    state->refcnt = refcnt;
+}
+
 
 struct xkb_keymap *
 xkb_state_get_keymap(struct xkb_state *state)
