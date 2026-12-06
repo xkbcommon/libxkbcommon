@@ -50,7 +50,6 @@
     #include <sys/mman.h>
     #include <unistd.h>
     #define RUN_ISOLATED(code, ret, ...) do {           \
-        memset(&(ret), 0, sizeof(ret));                 \
         __typeof__(ret) *_result = mmap(                \
             NULL, sizeof(ret),                          \
             PROT_READ | PROT_WRITE,                     \
@@ -90,7 +89,6 @@
     /* Skip assert-death tests or use a stub */
     #define RUN_ISOLATED(code, ret, ...) do { \
         (code) = SKIP_TEST;                   \
-        memset(&(ret), 0, sizeof(ret));       \
     } while (0)
 #endif
 
