@@ -477,7 +477,7 @@ xkb_filter_group_set_func(struct xkb_server_state *state,
         state->base.components.locked_group = 0;
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static enum xkb_state_component
@@ -571,7 +571,7 @@ xkb_filter_group_lock_func(struct xkb_server_state *state,
         /* Lock on key press: do nothing on key release. */
     }
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static bool
@@ -857,7 +857,7 @@ xkb_filter_mod_set_func(struct xkb_server_state *state,
         state->base.components.locked_mods &= ~filter->action.mods.mods.mask;
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static void
@@ -912,7 +912,7 @@ xkb_filter_mod_lock_func(struct xkb_server_state *state,
         state->base.components.locked_mods &= ~filter->priv;
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static void
@@ -1412,7 +1412,7 @@ xkb_filter_pointer_set_default_button_func(struct xkb_server_state *state,
     }
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static void
@@ -1578,7 +1578,7 @@ xkb_filter_ctrls_func(struct xkb_server_state *state,
     }
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static bool
