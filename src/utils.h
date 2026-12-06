@@ -395,6 +395,22 @@ open_file(const char *path);
 #define ATTR_PACKED
 #endif
 
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
+#  define NOINLINE [[noinline]]
+#elif defined(__GNUC__) || defined(__clang__)
+#  define NOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#  define NOINLINE __declspec(noinline)
+#else
+#  define NOINLINE
+#endif
+
+#if defined(__GNUC__) || defined(__clang__)
+#  define COLD __attribute__((__cold__))
+#else
+#  define COLD
+#endif
+
 #if !(defined(HAVE_ASPRINTF) && HAVE_ASPRINTF)
 XKB_EXPORT_PRIVATE int asprintf(char **strp, const char *fmt, ...) ATTR_PRINTF(2, 3);
 # if !(defined(HAVE_VASPRINTF) && HAVE_VASPRINTF)
