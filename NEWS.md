@@ -395,6 +395,10 @@ xkbcommon [1.14.0-beta2] – 2026-09-10
   ([#914](https://github.com/xkbcommon/libxkbcommon/issues/914))
 - Added `xkb_context_log_fn_t` typedef.
 
+#### Registry
+
+- Added `rxkb_context_log_fn_t` typedef.
+
 ### Fixes
 
 - Fixed some functions accepting unsupported flags:

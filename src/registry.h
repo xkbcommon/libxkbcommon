@@ -9,6 +9,7 @@
 
 #include <stdint.h>
 
+#include "utils.h"
 #include "util-list.h"
 
 struct rxkb_object;
@@ -60,3 +61,7 @@ struct rxkb_object {
     uint32_t refcount;
     struct list link;
 };
+
+static_assert(HAS_TYPE(((struct rxkb_object*)0)->refcount, uint32_t),
+              "refcnt must be uint32_t so that REFCOUNT_MAX is UINT32_MAX");
+#define OBJECT_REFCOUNT_MAX UINT32_MAX
