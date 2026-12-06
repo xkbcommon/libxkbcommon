@@ -309,6 +309,285 @@ test_machine_max_refcnt(struct xkb_context *ctx)
     xkb_context_log_restore_config(ctx, &backup);
 }
 
+/*
+ * Check the reference counter of the filters that emit events.
+ *
+ * On overflow, the excess key press is consumed and the filter is released:
+ * - Pointer button: the button is released.
+ * - Pointer motion: the excess motion is dropped.
+ * The pending key releases then do not trigger filters, and the key works
+ * normally again.
+ */
+static void
+test_machine_filter_refcnt(struct xkb_context *ctx)
+{
+    static const char keymap_str[] =
+        "xkb_keymap {\n"
+        "  xkb_keycodes { <KP5> = 84; <KP3> = 89; };\n"
+        "  xkb_symbols {\n"
+        "    key <KP5> {[PtrBtn(button=default)]};\n"
+        "    key <KP3> {[MovePtr(x=+1, y=+1)]};\n"
+        "  };\n"
+        "};";
+    struct xkb_keymap * const keymap = xkb_keymap_new_from_buffer(
+        ctx, keymap_str, sizeof(keymap_str),
+        XKB_KEYMAP_FORMAT_TEXT_V1, XKB_KEYMAP_COMPILE_NO_FLAGS
+    );
+    assert(keymap);
+
+    static_assert(XKB_ERROR_UNBALANCED_KEY_EVENT_STREAM == 870, "");
+    struct test_log_id_data unbalanced_errors = { .id = "XKB-870" };
+    struct test_log_msg_func_config log_msg_config_tests[] = {
+        { .f = test_log_id_func, .data = &unbalanced_errors },
+    };
+    struct test_log_msg_config log_msg_config = {
+        .tests = log_msg_config_tests,
+        .num_tests = ARRAY_SIZE(log_msg_config_tests),
+    };
+
+    struct xkb_context_log_config_backup backup;
+    xkb_context_log_backup_config(ctx, &backup);
+
+    xkb_context_set_log_level(ctx, XKB_LOG_LEVEL_ERROR);
+    xkb_context_set_user_data(ctx, &log_msg_config);
+    xkb_context_set_log_fn(ctx, test_log_msg);
+
+    struct xkb_machine_builder *builder =
+        xkb_machine_builder_new(keymap, NULL, NULL);
+    assert(builder);
+    struct xkb_machine *sm = xkb_machine_new(builder, NULL);
+    assert(sm);
+    xkb_machine_builder_unref(builder);
+    xkb_keymap_unref(keymap);
+    struct xkb_events *events = xkb_events_new(ctx, NULL, NULL);
+    assert(events);
+
+    /* Pointer actions require the MouseKeys control */
+    const struct xkb_state_components_update mouse_keys = {
+        .size = sizeof(mouse_keys),
+        .components = XKB_STATE_CONTROLS_EFFECTIVE,
+        .affect_controls = XKB_KEYBOARD_CONTROL_MOUSE_KEYS,
+        .controls = XKB_KEYBOARD_CONTROL_MOUSE_KEYS,
+    };
+    const struct xkb_synthetic_update mouse_keys_update = {
+        .size = sizeof(mouse_keys_update),
+        .components = &mouse_keys,
+    };
+    assert(xkb_machine_process_synthetic(sm, &mouse_keys_update, events) ==
+           XKB_SUCCESS);
+    struct xkb_state *state = xkb_machine_get_state(sm);
+    assert(xkb_state_serialize_controls(state, XKB_STATE_CONTROLS_EFFECTIVE) ==
+           XKB_KEYBOARD_CONTROL_MOUSE_KEYS);
+
+    const struct xkb_event frame = {
+        .ctx = ctx,
+        .type = XKB_EVENT_TYPE_FRAME,
+    };
+    const struct xkb_event button_pressed = {
+        .ctx = ctx,
+        .type = XKB_EVENT_TYPE_POINTER_BUTTON,
+        .pointer_button = {
+            .size = sizeof(button_pressed.pointer_button),
+            .button = 1,
+            .state = XKB_POINTER_BUTTON_PRESSED,
+            .count = 0,
+        }
+    };
+    const struct xkb_event button_released = {
+        .ctx = ctx,
+        .type = XKB_EVENT_TYPE_POINTER_BUTTON,
+        .pointer_button = {
+            .size = sizeof(button_released.pointer_button),
+            .button = 1,
+            .state = XKB_POINTER_BUTTON_RELEASED,
+            .count = 0,
+        }
+    };
+    const struct xkb_event button_moved = {
+        .ctx = ctx,
+        .type = XKB_EVENT_TYPE_POINTER_MOTION,
+        .pointer_motion = {
+            .size = sizeof(button_moved.pointer_motion),
+            .flags = XKB_POINTER_MOTION_REPEATS,
+            .x = 1,
+            .y = 1,
+        }
+    };
+    const struct {
+        xkb_keycode_t keycode;
+        enum xkb_key_direction direction;
+        struct xkb_event events[2];
+        unsigned int events_count;
+        unsigned int num_errors;
+    } tests[] = {
+        /*
+         * Pointer button
+         */
+
+        /* Finite stream: DOWN, DOWN, UP, UP */
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events = { button_pressed, frame },
+            .events_count = 2,
+        },
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events_count = 0,
+        },
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_UP,
+            .events_count = 0,
+        },
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_UP,
+            .events = { button_released, frame },
+            .events_count = 2,
+        },
+
+        /* Overflow: the button is released by the excess press */
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events = { button_pressed, frame },
+            .events_count = 2,
+        },
+        {   .keycode = XKB_KEYCODE_INVALID }, /* saturate filter’s count */
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events = { button_released, frame },
+            .events_count = 2,
+            .num_errors = 1,
+        },
+
+        /* The pending release triggers no filter */
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_UP,
+            .events = {
+                {
+                    .ctx = ctx,
+                    .type = XKB_EVENT_TYPE_KEY,
+                    .key = {
+                        .keycode = KEY_KP5 + EVDEV_OFFSET,
+                        .direction = XKB_KEY_UP
+                    },
+                },
+                frame,
+            },
+            .events_count = 2,
+            .num_errors = 1,
+        },
+
+        /* The button works normally afterwards */
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events = { button_pressed, frame },
+            .events_count = 2,
+            .num_errors = 1,
+        },
+        {
+            .keycode = KEY_KP5 + EVDEV_OFFSET,
+            .direction = XKB_KEY_UP,
+            .events = { button_released, frame },
+            .events_count = 2,
+            .num_errors = 1,
+        },
+
+        /*
+         * Pointer motion
+         */
+
+        {
+            .keycode = KEY_KP3 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events = { button_moved, frame },
+            .events_count = 2,
+            .num_errors = 1,
+        },
+        {
+            .keycode = KEY_KP3 + EVDEV_OFFSET,
+            .direction = XKB_KEY_UP,
+            .events_count = 0,
+            .num_errors = 1,
+        },
+
+        /* Overflow: the excess motion is dropped */
+        {
+            .keycode = KEY_KP3 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events = { button_moved, frame },
+            .events_count = 2,
+            .num_errors = 1,
+        },
+        {   .keycode = XKB_KEYCODE_INVALID }, /* saturate filter’s count */
+        {
+            .keycode = KEY_KP3 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events_count = 0,
+            .num_errors = 2,
+        },
+
+        /* The pending release triggers no filter */
+        {
+            .keycode = KEY_KP3 + EVDEV_OFFSET,
+            .direction = XKB_KEY_UP,
+            .events = {
+                {
+                    .ctx = ctx,
+                    .type = XKB_EVENT_TYPE_KEY,
+                    .key = {
+                        .keycode = KEY_KP3 + EVDEV_OFFSET,
+                        .direction = XKB_KEY_UP
+                    },
+                },
+                frame,
+            },
+            .events_count = 2,
+            .num_errors = 2,
+        },
+
+        /* The key works normally afterwards */
+        {
+            .keycode = KEY_KP3 + EVDEV_OFFSET,
+            .direction = XKB_KEY_DOWN,
+            .events = { button_moved, frame },
+            .events_count = 2,
+            .num_errors = 2,
+        },
+        {
+            .keycode = KEY_KP3 + EVDEV_OFFSET,
+            .direction = XKB_KEY_UP,
+            .events_count = 0,
+            .num_errors = 2,
+        },
+    };
+
+    for (size_t t = 0; t < ARRAY_SIZE(tests); t++) {
+        fprintf(stderr, "------\n*** %s: #%zu, keycode: %"PRIu32", direction: %d ***\n",
+                __func__, t, tests[t].keycode, tests[t].direction);
+        if (tests[t].keycode == XKB_KEYCODE_INVALID) {
+            size_t num_filters;
+            assert(xkb_filter_saturate_all(state, &num_filters) == XKB_SUCCESS);
+            assert(num_filters == 1);
+        } else {
+            assert(xkb_machine_process_key(sm, tests[t].keycode, tests[t].direction,
+                                           events) == XKB_SUCCESS);
+            assert(check_events(events, tests[t].events, tests[t].events_count));
+            assert(unbalanced_errors.count == (size_t)tests[t].num_errors);
+        }
+    }
+
+    xkb_events_destroy(events);
+    xkb_machine_unref(sm);
+    xkb_context_log_restore_config(ctx, &backup);
+}
+
 /* Check that derived state is correctly initialized */
 static void
 test_initial_derived_values(struct xkb_context *ctx)
@@ -7203,6 +7482,7 @@ main(void)
     test_initial_derived_values(context);
 
     test_machine_max_refcnt(context);
+    test_machine_filter_refcnt(context);
 
     /* Degenerated keymap */
     static const char degenerated_keymap[] = "xkb_keymap {};";

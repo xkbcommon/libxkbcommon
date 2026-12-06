@@ -483,3 +483,9 @@ asprintf_safe(const char *fmt, ...)
 #else
 #  define NOINLINE
 #endif
+
+#if defined(__GNUC__) || defined(__clang__)
+#  define COLD __attribute__((__cold__))
+#else
+#  define COLD
+#endif
