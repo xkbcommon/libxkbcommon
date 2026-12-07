@@ -42,7 +42,7 @@ a[href^="https://"]::after
     display: inline-block;
 }
 
-code {
+code, span.tt {
     padding: .2em .4em;
     margin: 0;
     vertical-align: baseline;
