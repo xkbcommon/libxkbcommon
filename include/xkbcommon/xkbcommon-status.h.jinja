@@ -86,7 +86,8 @@ enum xkb_status {
      {% endif %}
      * @since {{ entry.added_public }}
      */
-    {{ entry.message_code_constant(visibility) }} = {{ entry.code }},
+    {{ entry.message_code_constant(visibility) }} = {{ entry.code }}
+    {%- if not loop.last %},{% endif +%}
     {% endfor %}
 };
 

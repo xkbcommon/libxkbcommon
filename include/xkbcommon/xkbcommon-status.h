@@ -290,7 +290,7 @@ enum xkb_status {
      *
      * @since 1.14.0
      */
-    XKB_ERROR_ABI_BACKWARD_COMPAT = 914,
+    XKB_ERROR_ABI_BACKWARD_COMPAT = 914
 };
 
 /** @} */
