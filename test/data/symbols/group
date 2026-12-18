@@ -537,3 +537,11 @@ xkb_symbols "menu_latch_negative_lock" {
 		actions[1] = [ LatchGroup(group=-1, latchToLock=yes) ]
 	};
 };
+
+partial modifier_keys
+xkb_symbols "keyboard_set_next" {
+	key <I382> {
+		symbols[1] = [ ISO_Group_Shift ],
+		actions[1] = [ SetGroup(group=+1) ]
+	};
+};

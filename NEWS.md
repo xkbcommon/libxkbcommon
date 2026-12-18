@@ -412,6 +412,8 @@ xkbcommon [1.14.0-TODO] – TODO
   Note that it is very unlikely, because the standard layout database
   [xkeyboard-config] does not ship such configurations.
 - Fixed edge-case erroneous `SetGroup()` key release effect of overlapping keys.
+- Fixed `xkb_state::xkb_state_update_latched_locked()` erroneous dependence on
+  the *base* layout value when updating the *latched* layout.
 - Fixed the include statement of the default section, which could be broken in
   some custom configurations.
 - Fixed include statements silently accepting invalid group indices.

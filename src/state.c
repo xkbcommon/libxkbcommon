@@ -2510,7 +2510,32 @@ update_latch_modifiers(struct xkb_server_state *state,
     xkb_filter_mod_latch_func(state, events, filter, key, XKB_KEY_UP);
 }
 
-/* Transcription from xserver: XkbLatchGroup */
+
+/**
+ * Transcription from xserver: XkbLatchGroup.
+ *
+ * Note that as of 2026-12-16, xserver’s XkbLatchGroup
+ * (main, ca89ca435736bf33fed19ea31e21e4c3c21d9d91)
+ * does _not_ break latches, contrary to this function.
+ *
+ * This function is not trivial and deserves detailing its steps:
+ * 1. A synthetic key is built with a special action that breaks
+ *    only _group_ latches.
+ * 2. The key is used to generate a synthetic key-down event that
+ *    results in all _group_ latches being broken. While the key
+ *    event itself is not emitted, its effects are gathered in @p events.
+ * 3. No corresponding key-up event is generated: it is unnecessary
+ *    since the down event was not emitted either.
+ * 4. A new synthetic key is built with a latch action corresponding
+ *    to the target latched group.
+ * 5. Its filter is initialized in _isolation_ to the other filters
+ *    (i.e. an isolated key-down event). The base layout is temporarily
+ *    modified, as per the usual LatchGroup() specification on first key
+ *    press.
+ * 6. The filter is run immediately with a synthetic key-up event:
+ *    the base layout is set to its previous value and the latch state
+ *    is finally reached: the latched group is set to @p group.
+ */
 static void
 update_latch_group(struct xkb_server_state *state,
                    struct xkb_events *events, int32_t group)
@@ -2537,6 +2562,17 @@ update_latch_group(struct xkb_server_state *state,
     };
     xkb_filter_apply_all(state, events,
                          &synthetic_key_break_group_latch, XKB_KEY_DOWN);
+    assert(state->base.components.latched_group == 0); /* broken latches */
+    #ifndef NDEBUG
+    if (events && events->next < darray_size(events->queue)) {
+        /* No event of the synthetic key */
+        const struct xkb_event *event;
+        darray_foreach(event, events->queue) {
+            assert(event->type != XKB_EVENT_TYPE_KEY ||
+                   event->key.keycode != synthetic_key.keycode);
+        }
+    }
+    #endif
 
     /* Simulate tapping a key with a group latch action, but in isolation: i.e.
      * without affecting the other filters. */
@@ -2544,7 +2580,13 @@ update_latch_group(struct xkb_server_state *state,
     const union xkb_action latch_group = {
         .group = {
             .type = ACTION_TYPE_GROUP_LATCH,
-            .flags = ACTION_ABSOLUTE_SWITCH,
+            /*
+             * Do not use ACTION_ABSOLUTE_SWITCH here, otherwise the resulting
+             * latched group will depends on the current base group; see the
+             * LatchGroup() specification or how group_latch_priv::group_delta
+             * is computed in xkb_filter_group_latch_new().
+             */
+            .flags = 0,
             .group = group,
         },
     };
