@@ -1276,9 +1276,9 @@ append_pointer_button(struct xkb_events * restrict events,
         .type = XKB_EVENT_TYPE_POINTER_BUTTON,
         .pointer_button = {
             .size = sizeof(((struct xkb_event*)0)->pointer_button),
-                  .button = filter->priv,
-                  .state = button_state,
-                  .count = count,
+            .button = filter->priv,
+            .state = button_state,
+            .count = count,
         }
     });
 }
@@ -1289,25 +1289,26 @@ xkb_filter_pointer_button_new(struct xkb_server_state *state,
                               struct xkb_filter *filter)
 {
     if (!events || state->base.mode != SERVER_STATE ||
-        !(state->base.components.controls & XKB_KEYBOARD_CONTROL_MOUSE_KEYS)) {
+        !(state->base.components.controls & XKB_KEYBOARD_CONTROL_MOUSE_KEYS))
+    {
         filter->func = NULL;
-    return;
-        }
+        return;
+    }
 
-        struct xkb_machine * const sm = (struct xkb_machine *)state;
+    struct xkb_machine * const sm = (struct xkb_machine *)state;
 
-        /* Resolve button */
-        const xkb_pointer_button_index_t button =
+    /* Resolve button */
+    const xkb_pointer_button_index_t button =
         (filter->action.btn.button == XKB_POINTER_BUTTON_DEFAULT)
-        ? sm->mouse.default_button
-        : filter->action.btn.button;
-        filter->priv = button;
+            ? sm->mouse.default_button
+            : filter->action.btn.button;
+    filter->priv = button;
 
-        const enum xkb_pointer_button_state button_state =
+    const enum xkb_pointer_button_state button_state =
         XKB_POINTER_BUTTON_PRESSED;
-        append_pointer_button(events, filter, button_state,
-                              filter->action.btn.count);
-        state->flags &= ~STATE_REQUIRE_KEY_EVENT;
+    append_pointer_button(events, filter, button_state,
+                          filter->action.btn.count);
+    state->flags &= ~STATE_REQUIRE_KEY_EVENT;
 }
 
 static bool
@@ -1353,14 +1354,13 @@ struct xkb_filter_pointer_lock_button_priv {
 
 enum {
     XKB_FILTER_POINTER_LOCK_BUTTON_PRIV_WIDTH =
-    sizeof(struct xkb_filter_pointer_lock_button_priv) * CHAR_BIT,
+        sizeof(struct xkb_filter_pointer_lock_button_priv) * CHAR_BIT,
     XKB_FILTER_POINTER_LOCK_BUTTON_PRIV_MAX =
-    (UINT64_C(1) << XKB_FILTER_POINTER_LOCK_BUTTON_PRIV_WIDTH) - 1
+        (UINT64_C(1) << XKB_FILTER_POINTER_LOCK_BUTTON_PRIV_WIDTH) - 1
 };
 
 static_assert(sizeof(struct xkb_filter_pointer_lock_button_priv) ==
-sizeof(((struct xkb_filter*)0)->priv),
-              "");
+              sizeof(((struct xkb_filter*)0)->priv), "");
 static_assert((uint32_t)XKB_POINTER_BUTTON_MAX < (uint32_t)XKB_FILTER_POINTER_LOCK_BUTTON_PRIV_MAX,
               "xkb_filter_pointer_lock_button_priv cannot store button");
 
@@ -1370,39 +1370,40 @@ xkb_filter_pointer_lock_button_new(struct xkb_server_state *state,
                                    struct xkb_filter *filter)
 {
     if (!events || state->base.mode != SERVER_STATE ||
-        !(state->base.components.controls & XKB_KEYBOARD_CONTROL_MOUSE_KEYS)) {
+        !(state->base.components.controls & XKB_KEYBOARD_CONTROL_MOUSE_KEYS))
+    {
         filter->func = NULL;
-    return;
-        }
+        return;
+    }
 
-        state->flags &= ~STATE_REQUIRE_KEY_EVENT;
+    state->flags &= ~STATE_REQUIRE_KEY_EVENT;
 
-        struct xkb_machine * const sm = (struct xkb_machine *)state;
+    struct xkb_machine * const sm = (struct xkb_machine *)state;
 
-        /* Resolve button */
-        const xkb_pointer_button_index_t button =
+    /* Resolve button */
+    const xkb_pointer_button_index_t button =
         (filter->action.btn.button == XKB_POINTER_BUTTON_DEFAULT)
-        ? sm->mouse.default_button
-        : filter->action.btn.button;
+            ? sm->mouse.default_button
+            : filter->action.btn.button;
 
-        static_assert(XKB_POINTER_BUTTON_MASK_WIDTH <= 8,
-                      "invalid UINTx_C() macro");
-        static_assert(XKB_POINTER_BUTTON_MAX <= XKB_POINTER_BUTTON_MASK_WIDTH,
-                      "invalid left shift");
-        const xkb_pointer_button_mask_t mask = (UINT8_C(1) << button);
+    static_assert(XKB_POINTER_BUTTON_MASK_WIDTH <= 8,
+                  "invalid UINTx_C() macro");
+    static_assert(XKB_POINTER_BUTTON_MAX <= XKB_POINTER_BUTTON_MASK_WIDTH,
+                  "invalid left shift");
+    const xkb_pointer_button_mask_t mask = (UINT8_C(1) << button);
 
-        const bool locked = (sm->mouse.locked_buttons & mask);
+    const bool locked = (sm->mouse.locked_buttons & mask);
 
-        if (!locked && !(filter->action.btn.flags & ACTION_LOCK_NO_LOCK)) {
-            sm->mouse.locked_buttons |= mask;
-            filter->priv = button;
-            append_pointer_button(events, filter, XKB_POINTER_BUTTON_PRESSED, 0);
-        }
+    if (!locked && !(filter->action.btn.flags & ACTION_LOCK_NO_LOCK)) {
+        sm->mouse.locked_buttons |= mask;
+        filter->priv = button;
+        append_pointer_button(events, filter, XKB_POINTER_BUTTON_PRESSED, 0);
+    }
 
-        struct xkb_filter_pointer_lock_button_priv *priv =
+    struct xkb_filter_pointer_lock_button_priv *priv =
         (struct xkb_filter_pointer_lock_button_priv*)&filter->priv;
-        priv->button = button,
-        priv->locked = locked;
+    priv->button = button;
+    priv->locked = locked;
 }
 
 static bool
@@ -1430,7 +1431,7 @@ xkb_filter_pointer_lock_button_func(struct xkb_server_state *state,
     }
 
     const struct xkb_filter_pointer_lock_button_priv *priv =
-    (struct xkb_filter_pointer_lock_button_priv*)&filter->priv;
+        (struct xkb_filter_pointer_lock_button_priv*)&filter->priv;
 
     if (priv->locked && !(filter->action.btn.flags & ACTION_LOCK_NO_UNLOCK)) {
         struct xkb_machine * const sm = (struct xkb_machine *)state;
@@ -1456,23 +1457,24 @@ xkb_filter_pointer_set_default_button_new(struct xkb_server_state *state,
                                           struct xkb_filter *filter)
 {
     if (!events || state->base.mode != SERVER_STATE ||
-        !(state->base.components.controls & XKB_KEYBOARD_CONTROL_MOUSE_KEYS)) {
+        !(state->base.components.controls & XKB_KEYBOARD_CONTROL_MOUSE_KEYS))
+    {
         filter->func = NULL;
-    return;
-        }
+        return;
+    }
 
-        state->flags &= ~STATE_REQUIRE_KEY_EVENT;
+    state->flags &= ~STATE_REQUIRE_KEY_EVENT;
 
-        struct xkb_machine * const sm = (struct xkb_machine *)state;
+    struct xkb_machine * const sm = (struct xkb_machine *)state;
 
-        static_assert(2 * XKB_POINTER_BUTTON_MAX <= INT_MAX, "lossy conversion");
-        int button = (filter->action.dflt.flags & ACTION_ABSOLUTE_SWITCH)
+    static_assert(2 * XKB_POINTER_BUTTON_MAX <= INT_MAX, "lossy conversion");
+    int button = (filter->action.dflt.flags & ACTION_ABSOLUTE_SWITCH)
         ? filter->action.dflt.value
         : sm->mouse.default_button + filter->action.dflt.value;
 
-        /* Wrap into range */
-        const int rem = button % XKB_POINTER_BUTTON_MAX;
-        sm->mouse.default_button = (rem >= 0)
+    /* Wrap into range */
+    const int rem = button % XKB_POINTER_BUTTON_MAX;
+    sm->mouse.default_button = (rem >= 0)
         ? (xkb_pointer_button_index_t)rem
         : (xkb_pointer_button_index_t)(rem + XKB_POINTER_BUTTON_MAX);
 }
@@ -1511,17 +1513,18 @@ xkb_filter_terminate_server_new(struct xkb_server_state *state,
                                 struct xkb_filter *filter)
 {
     if (!events || state->base.mode != SERVER_STATE ||
-        !(((struct xkb_machine *)state)->flags & XKB_MACHINE_SERVER_ACTIONS)) {
+        !(((struct xkb_machine *)state)->flags & XKB_MACHINE_SERVER_ACTIONS))
+    {
         filter->func = NULL;
-    return;
-        }
+        return;
+    }
 
-        state->flags &= ~STATE_REQUIRE_KEY_EVENT;
+    state->flags &= ~STATE_REQUIRE_KEY_EVENT;
 
-        darray_append(events->queue, (struct xkb_event) {
-            .ctx = events->ctx, /* borrowed from events */
-            .type = XKB_EVENT_TYPE_TERMINATE_DISPLAY_SERVER,
-        });
+    darray_append(events->queue, (struct xkb_event) {
+        .ctx = events->ctx, /* borrowed from events */
+        .type = XKB_EVENT_TYPE_TERMINATE_DISPLAY_SERVER,
+    });
 }
 
 static bool
@@ -1558,21 +1561,22 @@ xkb_filter_switch_virtual_console_new(struct xkb_server_state *state,
                                       struct xkb_filter *filter)
 {
     if (!events || state->base.mode != SERVER_STATE ||
-        !(((struct xkb_machine *)state)->flags & XKB_MACHINE_SERVER_ACTIONS)) {
+        !(((struct xkb_machine *)state)->flags & XKB_MACHINE_SERVER_ACTIONS))
+    {
         filter->func = NULL;
-    return;
+        return;
+    }
+
+    state->flags &= ~STATE_REQUIRE_KEY_EVENT;
+
+    darray_append(events->queue, (struct xkb_event) {
+        .ctx = events->ctx, /* borrowed from events */
+        .type = XKB_EVENT_TYPE_SWITCH_VIRTUAL_CONSOLE,
+        .virtual_console = {
+            .index_or_offset = filter->action.screen.screen,
+            .is_offset = !(filter->action.screen.flags & ACTION_ABSOLUTE_SWITCH)
         }
-
-        state->flags &= ~STATE_REQUIRE_KEY_EVENT;
-
-        darray_append(events->queue, (struct xkb_event) {
-            .ctx = events->ctx, /* borrowed from events */
-            .type = XKB_EVENT_TYPE_SWITCH_VIRTUAL_CONSOLE,
-            .virtual_console = {
-                .index_or_offset = filter->action.screen.screen,
-                .is_offset = !(filter->action.screen.flags & ACTION_ABSOLUTE_SWITCH)
-            }
-        });
+    });
 }
 
 static bool
