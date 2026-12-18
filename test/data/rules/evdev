@@ -1025,6 +1025,7 @@
   grp:menu_latch_lock	=	+group(menu_latch_lock)
   grp:menu_latch_negative	=	+group(menu_latch_negative)
   grp:menu_latch_negative_lock	=	+group(menu_latch_negative_lock)
+  grp:keyboard_set_next	=	+group(keyboard_set_next)
   lv3:switch		=	+level3(switch)
   lv3:ralt_switch	=	+level3(ralt_switch)
   lv3:ralt_switch_multikey	=	+level3(ralt_switch_multikey)

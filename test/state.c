@@ -2131,6 +2131,44 @@ test_update_latched_locked(struct xkb_keymap *keymap)
             .leds=group2_led,
             .changes=XKB_STATE_LAYOUT_DEPRESSED | XKB_STATE_LAYOUT_EFFECTIVE | XKB_STATE_LEDS
         },
+        {
+            KEY_ENTRY(KEY_KEYBOARD, DOWN, XKB_KEY_ISO_Group_Shift),
+            .base_group=1, .latched_group=0, .locked_group=1, .group=0,
+            .leds=0,
+            .changes=XKB_STATE_LAYOUT_DEPRESSED | XKB_STATE_LAYOUT_EFFECTIVE | XKB_STATE_LEDS
+        },
+        {
+            GROUP_LATCH_ENTRY(2),
+            .base_group=1, .latched_group=2, .locked_group=1, .group=0,
+            .leds = 0,
+            .changes=XKB_STATE_LAYOUT_LATCHED
+        },
+        {
+            /* Breaks latch and set it again */
+            GROUP_LATCH_ENTRY(-3),
+            .base_group=1, .latched_group=-3, .locked_group=1, .group=1,
+            .leds=group2_led,
+            .changes=XKB_STATE_LAYOUT_LATCHED | XKB_STATE_LAYOUT_EFFECTIVE | XKB_STATE_LEDS
+        },
+        {
+            /* Breaks latch */
+            KEY_ENTRY(KEY_A, DOWN, XKB_KEY_Cyrillic_ef),
+            .base_group=1, .latched_group=0, .locked_group=1, .group=0,
+            .leds=0,
+            .changes=XKB_STATE_LAYOUT_LATCHED | XKB_STATE_LAYOUT_EFFECTIVE | XKB_STATE_LEDS
+        },
+        {
+            KEY_ENTRY(KEY_A, UP, XKB_KEY_a),
+            .base_group=1, .latched_group=0, .locked_group=1, .group=0,
+            .leds=0,
+            .changes=0
+        },
+        {
+            KEY_ENTRY(KEY_KEYBOARD, UP, XKB_KEY_ISO_Group_Shift),
+            .base_group=0, .latched_group=0, .locked_group=1, .group=1,
+            .leds=group2_led,
+            .changes=XKB_STATE_LAYOUT_DEPRESSED | XKB_STATE_LAYOUT_EFFECTIVE | XKB_STATE_LEDS
+        },
 
         /*
          * Groups: latch + lock
@@ -4233,6 +4271,7 @@ main(void)
                                     "grp:menu_toggle,grp:lwin_latch,"
                                     "grp:rwin_latch_lock_clear,"
                                     "grp:sclk_latch_no_lock,"
+                                    "grp:keyboard_set_next,"
                                     "lv3:lsgt_latch,lv3:bksl_latch_no_lock,"
                                     "keypad:nmlk_repeats");
         assert(keymap);
