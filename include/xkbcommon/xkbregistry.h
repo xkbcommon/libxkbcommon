@@ -184,7 +184,7 @@ struct rxkb_iso3166_code;
  */
 enum rxkb_popularity {
     RXKB_POPULARITY_STANDARD = 1,
-    RXKB_POPULARITY_EXOTIC,
+    RXKB_POPULARITY_EXOTIC
 };
 
 /**

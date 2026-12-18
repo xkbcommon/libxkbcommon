@@ -263,7 +263,7 @@ enum xkb_feature {
      *
      * @since 1.14.0
      */
-    XKB_FEATURE_ENUM_COMPOSE_FEED_RESULT = 31300,
+    XKB_FEATURE_ENUM_COMPOSE_FEED_RESULT = 31300
 };
 
 /**

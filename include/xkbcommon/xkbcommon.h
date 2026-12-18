@@ -912,7 +912,7 @@ enum xkb_rmlvo_builder_flags {
      *
      * @since 1.11.0
      */
-    XKB_RMLVO_BUILDER_NO_FLAGS = 0,
+    XKB_RMLVO_BUILDER_NO_FLAGS = 0
 };
 
 /**
@@ -1283,7 +1283,7 @@ enum xkb_keysym_flags {
     /** Do not apply any flags. */
     XKB_KEYSYM_NO_FLAGS = 0,
     /** Find keysym by case-insensitive search. */
-    XKB_KEYSYM_CASE_INSENSITIVE = (1 << 0),
+    XKB_KEYSYM_CASE_INSENSITIVE = (1 << 0)
 };
 
 /**
@@ -1527,7 +1527,7 @@ enum xkb_context_flags {
      *
      * @since 1.5.0
      */
-    XKB_CONTEXT_NO_SECURE_GETENV = (1 << 2),
+    XKB_CONTEXT_NO_SECURE_GETENV = (1 << 2)
 };
 
 /**
@@ -1724,7 +1724,7 @@ enum xkb_log_level {
     XKB_LOG_LEVEL_ERROR = 20,    /**< Log all errors. */
     XKB_LOG_LEVEL_WARNING = 30,  /**< Log warnings and errors. */
     XKB_LOG_LEVEL_INFO = 40,     /**< Log information, warnings, and errors. */
-    XKB_LOG_LEVEL_DEBUG = 50,    /**< Log everything. */
+    XKB_LOG_LEVEL_DEBUG = 50     /**< Log everything. */
 };
 
 /**
@@ -1875,7 +1875,7 @@ enum xkb_keymap_compile_flags {
      *
      * @since 1.14.0
      */
-    XKB_KEYMAP_COMPILE_STRICT_MODE = (1 << 0),
+    XKB_KEYMAP_COMPILE_STRICT_MODE = (1 << 0)
 };
 
 /**
@@ -2004,7 +2004,7 @@ enum xkb_keymap_format {
      *
      * [xkb_v1]: https://wayland.freedesktop.org/docs/html/apa.html#protocol-spec-wl_keyboard-enum-keymap_format
      */
-    XKB_KEYMAP_FORMAT_TEXT_V2 = 2,
+    XKB_KEYMAP_FORMAT_TEXT_V2 = 2
 };
 
 /** @} */
@@ -2284,7 +2284,7 @@ enum xkb_keymap_serialize_flags {
      *
      * @since 1.14.0
      */
-    XKB_KEYMAP_SERIALIZE_EXPLICIT_KEY_VALUES = (1 << 5),
+    XKB_KEYMAP_SERIALIZE_EXPLICIT_KEY_VALUES = (1 << 5)
 };
 
 /**
@@ -2600,7 +2600,7 @@ enum xkb_keymap_key_iterator_flags {
      *
      * @since 1.14.0
      */
-    XKB_KEYMAP_KEY_ITERATOR_INCLUDE_UNBOUND = (1 << 1),
+    XKB_KEYMAP_KEY_ITERATOR_INCLUDE_UNBOUND = (1 << 1)
 };
 
 /**
@@ -3304,7 +3304,7 @@ enum xkb_key_direction {
      *
      * @since 1.14.0
      */
-    XKB_KEY_REPEATED,
+    XKB_KEY_REPEATED
 };
 
 
@@ -3424,7 +3424,7 @@ enum xkb_state_component {
      *
      * [keyboard controls]: @ref xkb_keyboard_control_flags
      */
-    XKB_STATE_CONTROLS_EFFECTIVE = (1 << 12),
+    XKB_STATE_CONTROLS_EFFECTIVE = (1 << 12)
 };
 
 /**
@@ -3474,7 +3474,7 @@ enum xkb_keyboard_control_flags {
      *
      * [pointer actions]: @ref mouse-emulation-actions
      */
-    XKB_KEYBOARD_CONTROL_MOUSE_KEYS = (1 << 1),
+    XKB_KEYBOARD_CONTROL_MOUSE_KEYS = (1 << 1)
 };
 
 /** @} */
@@ -3709,7 +3709,7 @@ enum xkb_event_type {
      *
      * [state machine]: @ref xkb_machine
      */
-    XKB_EVENT_TYPE_SWITCH_VIRTUAL_CONSOLE,
+    XKB_EVENT_TYPE_SWITCH_VIRTUAL_CONSOLE
 };
 
 /**
@@ -3977,7 +3977,7 @@ enum xkb_pointer_motion_flags {
      * [y coordinate]: @ref xkb_event_pointer_motion::y
      *
      */
-    XKB_POINTER_MOTION_ABSOLUTE_Y  = (1 << 2),
+    XKB_POINTER_MOTION_ABSOLUTE_Y  = (1 << 2)
 };
 
 /**
@@ -4087,7 +4087,7 @@ enum xkb_pointer_button_state {
      *
      * @since 1.14.0
      */
-    XKB_POINTER_BUTTON_PRESSED,
+    XKB_POINTER_BUTTON_PRESSED
 };
 
 /**
@@ -4260,7 +4260,7 @@ enum xkb_events_flags {
      * [event collection]: @ref xkb_events
      * [events]: @ref xkb_event
      */
-    XKB_EVENTS_NO_FLAGS = 0,
+    XKB_EVENTS_NO_FLAGS = 0
 };
 
 /**
@@ -4427,7 +4427,7 @@ enum xkb_machine_builder_flags {
      *
      * @since 1.14.0
      */
-    XKB_MACHINE_BUILDER_NO_FLAGS = 0,
+    XKB_MACHINE_BUILDER_NO_FLAGS = 0
 };
 
 /**
@@ -4485,7 +4485,7 @@ enum xkb_machine_flags {
      * [LockMods]: @ref lock-mods-action
      * [unlockOnPress]: @ref unlockOnPress
      */
-    XKB_MACHINE_UNLOCK_MODS_ON_PRESS = (1 << 2),
+    XKB_MACHINE_UNLOCK_MODS_ON_PRESS = (1 << 2)
 };
 
 /**
@@ -4705,7 +4705,7 @@ enum xkb_a11y_flags {
      *
      * [latch]: @ref latched-mod-def
      */
-    XKB_A11Y_LATCH_SIMULTANEOUS_KEYS = (1 << 2),
+    XKB_A11Y_LATCH_SIMULTANEOUS_KEYS = (1 << 2)
 };
 
 /**
@@ -5122,7 +5122,7 @@ enum xkb_layout_out_of_range_mode {
      *
      * @since 1.14.0
      */
-    XKB_LAYOUT_OUT_OF_RANGE_REDIRECT,
+    XKB_LAYOUT_OUT_OF_RANGE_REDIRECT
 };
 
 /**
@@ -6259,7 +6259,7 @@ enum xkb_state_match {
      * modifier not specified in the arguments is active.
      * @endparblock
      */
-    XKB_STATE_MATCH_NON_EXCLUSIVE = (1 << 16),
+    XKB_STATE_MATCH_NON_EXCLUSIVE = (1 << 16)
 };
 
 /**
@@ -6576,7 +6576,7 @@ enum xkb_consumed_mode {
      *   the key when it is the only active modifier are different from the
      *   keysyms produced when no modifiers are active.
      */
-    XKB_CONSUMED_MODE_GTK,
+    XKB_CONSUMED_MODE_GTK
 };
 
 /**
