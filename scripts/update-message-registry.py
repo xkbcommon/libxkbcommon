@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import secrets
+import statistics
+from collections import Counter
 from dataclasses import astuple, dataclass
 from enum import StrEnum, auto, unique
 from pathlib import Path
@@ -339,6 +342,41 @@ def generate(
     )
 
 
+def print_statistics(
+    args: argparse.Namespace, registry: Registry, jinja_env: jinja2.Environment
+):
+    """
+    Print statistics about the registry
+    """
+    codes = frozenset(entry.code for entry in registry)
+    count = len(codes)
+    minimum = min(codes)
+    maximum = max(codes)
+    if maximum <= 1:
+        upper = 1
+    else:
+        upper = 10 ** math.ceil(math.log10(maximum))
+    available = (upper - count) / upper
+    mean = statistics.mean(codes)
+    median = statistics.median(codes)
+    stdev = statistics.stdev(codes) if count > 1 else 0.0
+
+    print(f"Count:     {count}")
+    print(f"Min:       {minimum}")
+    print(f"Max:       {maximum}")
+    print(f"Available: {available:.0%}")
+    print(f"Mean:      {mean:.0f}")
+    print(f"Median:    {median:.0f}")
+    print(f"StdDev:    {stdev:.0f}")
+
+    counts = Counter(c // 100 for c in codes)
+    for bucket, c in sorted(counts.items()):
+        low = bucket * 100
+        high = low + 99
+        share = c / count
+        print(f"{low:>3}..{high:<3}: {share:>3.0%} ({c})")
+
+
 def get_new_code(
     args: argparse.Namespace, registry: Registry, jinja_env: jinja2.Environment
 ):
@@ -365,6 +403,8 @@ parser.add_argument(
 )
 parser.set_defaults(func=generate)
 subparsers = parser.add_subparsers()
+stats_parser = subparsers.add_parser("stats", help="Print stats of the registry")
+stats_parser.set_defaults(func=print_statistics)
 new_id_parser = subparsers.add_parser("get-new-code", help="Get a new message codes")
 new_id_parser.set_defaults(func=get_new_code)
 new_id_parser.add_argument("--min", type=int, default=1, help="default: %(default)s")
