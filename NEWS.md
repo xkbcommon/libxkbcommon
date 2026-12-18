@@ -222,7 +222,10 @@ xkbcommon [1.14.0-TODO] – TODO
 - Added `xkb_state::xkb_state_new_client()` and `xkb_state::xkb_state_new_server()`.
   They enable creating `xkb_state` objects that are protected against state corruption
   by disallowing mixing server and client APIs.
-- Added `xkb_state::xkb_state_update_synthetic()` for out-of-band updates.
+- Added new API for out-of-band updates:
+  - `struct xkb_synthetic_update`
+  - `struct xkb_state_components_update`
+  - `xkb_state::xkb_state_update_synthetic()`
 - Added API to change controls of the keyboard state:
   - new enumeration `xkb_keyboard_control_flags`
   - new function `xkb_state::xkb_state_serialize_controls()`
