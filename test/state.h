@@ -87,10 +87,6 @@ print_state(struct xkb_state *state)
     group = xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE);
     mod = xkb_state_serialize_mods(state, XKB_STATE_MODS_EFFECTIVE);
     /* led = xkb_state_serialize_leds(state, XKB_STATE_LEDS); */
-    if (!group && !mod /* && !led */) {
-        fprintf(stderr, "\tno state\n");
-        return;
-    }
 
     keymap = xkb_state_get_keymap(state);
 

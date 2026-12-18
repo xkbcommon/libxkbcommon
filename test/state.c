@@ -1792,7 +1792,7 @@ check_update_state(struct xkb_keymap *keymap,
                           components->locked_group);
 
     if (changes != components->changes) {
-        fprintf(stderr, "Expected state change: %u, but got: %u\n",
+        fprintf(stderr, "Expected state change: 0x%x, but got: 0x%x\n",
                 components->changes, changes);
         fprintf(stderr, "Expected state:\n");
         print_state(expected);
