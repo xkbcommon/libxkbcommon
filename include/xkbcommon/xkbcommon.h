@@ -4147,7 +4147,7 @@ struct xkb_event_pointer_button {
      *
      * Reserved for future extensions.
      *
-     * @pre Must be set to `0` by the caller.
+     * @pre Must be set to `0` by the owner.
      */
     uint8_t reserved0[2];
 };
@@ -5447,7 +5447,7 @@ struct xkb_synthetic_update {
      *
      * Reserved for future extensions.
      *
-     * @pre Must be set to `0` by the caller.
+     * @pre Must be set to `0` by the owner.
      */
     uint32_t reserved0;
     /**
@@ -5536,7 +5536,7 @@ xkb_machine_process_synthetic(struct xkb_machine *machine,
  */
 
 /**
- * @defgroup keyboard-legacy-state Legacy keyboard state machine
+ * @defgroup keyboard-legacy-state Legacy server keyboard state
  *
  * *Server*-specific API.
  */
@@ -5602,7 +5602,7 @@ xkb_state_new_client(struct xkb_keymap *keymap,
                      enum xkb_status *status);
 /**
  * @struct xkb_state_server_config
- * @ingroup keyboard-server-state
+ * @ingroup keyboard-legacy-state
  * Reserved for future extensions.
  *
  * @sa `xkb_state::xkb_state_new_server()`
@@ -5614,7 +5614,7 @@ struct xkb_state_server_config;
 /**
  * Create a new keyboard state object for **server** applications.
  * @memberof xkb_state
- * @ingroup keyboard-server-state
+ * @ingroup keyboard-legacy-state
  *
  * State driven directly by **key events**, via
  * `xkb_state_update_key()` or by *synthetic input events*,
@@ -6028,9 +6028,10 @@ xkb_state_update_synthetic(struct xkb_state *state,
  * @parblock
  * If the effective layout, after taking into account the depressed, latched and
  * locked layout, is out of range (negative or greater than the maximum layout),
- * it is brought into range. Currently, the layout is wrapped using integer
- * modulus (with negative values wrapping from the end). The wrapping behavior
- * can be configured using `xkb_state_update_synthetic()`.
+ * it is brought into range. Currently the wrapping behavior cannot be configured
+ * using the `xkb_state` API (the `xkb_machine` API does enable configuration).
+ * It defaults to wrapping the layout using integer modulus (with negative values
+ * wrapping from the end).
  * @endparblock
  *
  * @param[in,out] state The keyboard state object.

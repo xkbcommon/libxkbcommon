@@ -143,7 +143,7 @@
   type: error
   visibility: public
   added: 1.14.0
-  description: Unsupported `xkb_keymap_key_iterator_flags` value
+  description: Unsupported `enum xkb_keymap_key_iterator_flags` value
   details: |
     Use the following to check if the linked libxkbcommon supports a given flag:
 
@@ -253,7 +253,13 @@
   visibility: public
   description: "Unsupported keymap format"
   details: |
-    See `xkb_keymap_format` for the list of valid values.
+    See `enum xkb_keymap_format` for the list of valid values.
+
+    Use the following to check if the linked libxkbcommon supports a given format:
+
+    ```c
+    xkb_feature_supported(XKB_FEATURE_ENUM_KEYMAP_FORMAT, format)
+    ```
 - id: "unrecognized-rmlvo-value"
   code: 282
   added: ALWAYS
@@ -354,7 +360,7 @@
   type: error
   visibility: public
   added: 1.14.0
-  description: Unsupported `xkb_a11y_flags` value
+  description: Unsupported `enum xkb_a11y_flags` value
   details: |
     Use the following to check if the linked libxkbcommon supports a given flag:
 
@@ -593,7 +599,7 @@
   type: error
   visibility: public
   added: 1.14.0
-  description: Unsupported `xkb_events_flags` value
+  description: Unsupported `enum xkb_events_flags` value
   details: |
     Use the following to check if the linked libxkbcommon supports a given flag:
 
@@ -681,6 +687,18 @@
   description: "The keymap has features unsupported in the target format"
   details: |
     See @ref keymap-support "" for further details.
+- id: "unsupported-machine-flags"
+  code: 755
+  type: error
+  visibility: public
+  added: 1.14.0
+  description: Unsupported `enum xkb_machine_flags` value
+  details: |
+    Use the following to check if the linked libxkbcommon supports a given flag:
+
+    ```c
+    xkb_feature_supported(XKB_FEATURE_ENUM_MACHINE_FLAGS, flag)
+    ```
 - id: "rules-invalid-layout-index-percent-expansion"
   code: 762
   added: 1.11.0
@@ -709,18 +727,6 @@
   added: ALWAYS
   type: warning
   description: "Reference to an undefined keycode"
-- id: "unsupported-machine-flags"
-  code: 755
-  type: error
-  visibility: public
-  added: 1.14.0
-  description: Unsupported `xkb_machine_flags` value
-  details: |
-    Use the following to check if the linked libxkbcommon supports a given flag:
-
-    ```c
-    xkb_feature_supported(XKB_FEATURE_ENUM_MACHINE_FLAGS, flag)
-    ```
 - id: "invalid-expression-type"
   code: 784
   added: ALWAYS
@@ -757,7 +763,13 @@
   visibility: public
   description: "Unsupported keymap serialization flags"
   details: |
-    See `::xkb_keymap_serialize_flags` for the list of valid flags.
+    See `enum xkb_keymap_serialize_flags` for the list of valid flags.
+
+    Use the following to check if the linked libxkbcommon supports a given flag:
+
+    ```c
+    xkb_feature_supported(XKB_FEATURE_ENUM_KEYMAP_SERIALIZE_FLAGS, flag)
+    ```
 - id: "unknown-action-type"
   code: 844
   added: ALWAYS
@@ -796,7 +808,7 @@
   type: error
   visibility: public
   added: 1.14.0
-  description: Unsupported `xkb_machine_builder_flags` value
+  description: Unsupported `enum xkb_machine_builder_flags` value
   details: |
     Use the following to check if the linked libxkbcommon supports a given flag:
 

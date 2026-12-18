@@ -85,7 +85,7 @@ enum xkb_status {
      */
     XKB_ERROR_EVENT_TYPE_MISMATCH = 113,
     /**
-     * Unsupported `xkb_keymap_key_iterator_flags` value
+     * Unsupported `enum xkb_keymap_key_iterator_flags` value
      *
      * Use the following to check if the linked libxkbcommon supports a given
      * flag:
@@ -125,7 +125,14 @@ enum xkb_status {
     /**
      * Unsupported keymap format
      *
-     * See `xkb_keymap_format` for the list of valid values.
+     * See `enum xkb_keymap_format` for the list of valid values.
+     *
+     * Use the following to check if the linked libxkbcommon supports a given
+     * format:
+     *
+     * ```c
+     * xkb_feature_supported(XKB_FEATURE_ENUM_KEYMAP_FORMAT, format)
+     * ```
      *
      * @since 1.14.0
      */
@@ -137,7 +144,7 @@ enum xkb_status {
      */
     XKB_ERROR_LAYOUT_COUNT_LIMIT_EXCEEDED = 366,
     /**
-     * Unsupported `xkb_a11y_flags` value
+     * Unsupported `enum xkb_a11y_flags` value
      *
      * Use the following to check if the linked libxkbcommon supports a given
      * flag:
@@ -213,7 +220,7 @@ enum xkb_status {
      */
     XKB_ERROR_ALLOCATION_FAILURE = 550,
     /**
-     * Unsupported `xkb_events_flags` value
+     * Unsupported `enum xkb_events_flags` value
      *
      * Use the following to check if the linked libxkbcommon supports a given
      * flag:
@@ -226,7 +233,7 @@ enum xkb_status {
      */
     XKB_ERROR_UNSUPPORTED_EVENTS_FLAGS = 611,
     /**
-     * Unsupported `xkb_machine_flags` value
+     * Unsupported `enum xkb_machine_flags` value
      *
      * Use the following to check if the linked libxkbcommon supports a given
      * flag:
@@ -241,7 +248,14 @@ enum xkb_status {
     /**
      * Unsupported keymap serialization flags
      *
-     * See `::xkb_keymap_serialize_flags` for the list of valid flags.
+     * See `enum xkb_keymap_serialize_flags` for the list of valid flags.
+     *
+     * Use the following to check if the linked libxkbcommon supports a given
+     * flag:
+     *
+     * ```c
+     * xkb_feature_supported(XKB_FEATURE_ENUM_KEYMAP_SERIALIZE_FLAGS, flag)
+     * ```
      *
      * @since 1.14.0
      */
@@ -256,7 +270,7 @@ enum xkb_status {
      */
     XKB_ERROR_ABI_FORWARD_COMPAT = 876,
     /**
-     * Unsupported `xkb_machine_builder_flags` value
+     * Unsupported `enum xkb_machine_builder_flags` value
      *
      * Use the following to check if the linked libxkbcommon supports a given
      * flag:
