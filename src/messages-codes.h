@@ -84,7 +84,7 @@ enum xkb_message_code {
     XKB_ERROR_UNDECLARED_VIRTUAL_MODIFIER = 123,
     /** A buffer has an insufficient size */
     XKB_ERROR_INSUFFICIENT_BUFFER_SIZE = 134,
-    /** Unsupported `xkb_keymap_key_iterator_flags` value */
+    /** Unsupported `enum xkb_keymap_key_iterator_flags` value */
     XKB_ERROR_UNSUPPORTED_KEY_ITERATOR_FLAGS_ = 138,
     /** The type of the statement is not allowed in the context */
     XKB_ERROR_WRONG_STATEMENT_TYPE = 150,
@@ -138,7 +138,7 @@ enum xkb_message_code {
     XKB_WARNING_UNSUPPORTED_LEGACY_ACTION = 362,
     /** Layout count limit exceeded for the corresponding keymap format */
     XKB_ERROR_LAYOUT_COUNT_LIMIT_EXCEEDED_ = 366,
-    /** Unsupported `xkb_a11y_flags` value */
+    /** Unsupported `enum xkb_a11y_flags` value */
     XKB_ERROR_UNSUPPORTED_A11Y_FLAGS_ = 371,
     /** An entry is duplicated and will be ignored */
     XKB_WARNING_DUPLICATE_ENTRY = 378,
@@ -184,7 +184,7 @@ enum xkb_message_code {
     XKB_ERROR_CANNOT_RESOLVE_RMLVO = 595,
     /** Invalid Unicode escape sequence */
     XKB_WARNING_INVALID_UNICODE_ESCAPE_SEQUENCE = 607,
-    /** Unsupported `xkb_events_flags` value */
+    /** Unsupported `enum xkb_events_flags` value */
     XKB_ERROR_UNSUPPORTED_EVENTS_FLAGS_ = 611,
     /** Invalid _real_ modifier */
     XKB_ERROR_INVALID_REAL_MODIFIER = 623,
@@ -208,7 +208,7 @@ enum xkb_message_code {
     XKB_WARNING_UNSUPPORTED_SYMBOLS_FIELD = 711,
     /** The keymap has features unsupported in the target format */
     XKB_ERROR_INCOMPATIBLE_KEYMAP_TEXT_FORMAT = 742,
-    /** Unsupported `xkb_machine_flags` value */
+    /** Unsupported `enum xkb_machine_flags` value */
     XKB_ERROR_UNSUPPORTED_MACHINE_FLAGS_ = 755,
     /** Cannot expand `%%i`: missing layout or variant in MLVO rule fields */
     XKB_ERROR_RULES_INVALID_LAYOUT_INDEX_PERCENT_EXPANSION = 762,
@@ -238,7 +238,7 @@ enum xkb_message_code {
     XKB_WARNING_CONFLICTING_KEY_ACTION = 883,
     /** Warn if there are conflicting key types while merging groups */
     XKB_WARNING_CONFLICTING_KEY_TYPE_MERGING_GROUPS = 893,
-    /** Unsupported `xkb_machine_builder_flags` value */
+    /** Unsupported `enum xkb_machine_builder_flags` value */
     XKB_ERROR_UNSUPPORTED_MACHINE_BUILDER_FLAGS_ = 899,
     /** Conflicting symbols entry for a key */
     XKB_ERROR_CONFLICTING_KEY_SYMBOLS_ENTRY = 901,

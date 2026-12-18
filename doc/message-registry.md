@@ -27,7 +27,7 @@ There are currently 100 entries.
 | [XKB-113] | `event-type-mismatch` | Event getter does not match the event’s type | Error |
 | [XKB-123] | `undeclared-virtual-modifier` | A virtual modifier is used before being declared | Error |
 | [XKB-134] | `insufficient-buffer-size` | A buffer has an insufficient size | Error |
-| [XKB-138] | `unsupported-key-iterator-flags` | Unsupported `xkb_keymap_key_iterator_flags` value | Error |
+| [XKB-138] | `unsupported-key-iterator-flags` | Unsupported `enum xkb_keymap_key_iterator_flags` value | Error |
 | [XKB-150] | `wrong-statement-type` | The type of the statement is not allowed in the context | Error |
 | [XKB-161] | `invalid-path` | The given path is invalid | Error |
 | [XKB-172] | `unsupported-geometry-section` | Geometry sections are not supported | Warning |
@@ -54,7 +54,7 @@ There are currently 100 entries.
 | [XKB-355] | `overlapping-overlay` | Overlapping overlays are not supported | Error |
 | [XKB-362] | `unsupported-legacy-action` | Use of a legacy X11 action that is not supported | Warning |
 | [XKB-366] | `layout-count-limit-exceeded` | Layout count limit exceeded for the corresponding keymap format | Error |
-| [XKB-371] | `unsupported-a11y-flags` | Unsupported `xkb_a11y_flags` value | Error |
+| [XKB-371] | `unsupported-a11y-flags` | Unsupported `enum xkb_a11y_flags` value | Error |
 | [XKB-378] | `duplicate-entry` | An entry is duplicated and will be ignored | Warning |
 | [XKB-386] | `recursive-include` | Included files form cycle | Error |
 | [XKB-399] | `unsupported-state-api` | An `xkb_state` object is restricted to a subset of the API | Error |
@@ -77,7 +77,7 @@ There are currently 100 entries.
 | [XKB-588] | `unsupported-overlay-index` | Overlay index is not in the supported range | Error |
 | [XKB-595] | `cannot-resolve-rmlvo` | Cannot resolve a given (Rules, Model, Layout, Variant, Options) configuration | Error |
 | [XKB-607] | `invalid-unicode-escape-sequence` | Invalid Unicode escape sequence | Warning |
-| [XKB-611] | `unsupported-events-flags` | Unsupported `xkb_events_flags` value | Error |
+| [XKB-611] | `unsupported-events-flags` | Unsupported `enum xkb_events_flags` value | Error |
 | [XKB-623] | `invalid-real-modifier` | Invalid _real_ modifier | Error |
 | [XKB-632] | `no-valid-default-include-path` | Unable to add any default include path | Error |
 | [XKB-639] | `unknown-default-field` | Cannot set default value to a an unknown field | Error |
@@ -89,7 +89,7 @@ There are currently 100 entries.
 | [XKB-700] | `multiple-groups-at-once` | Warn if a key defines multiple groups at once | Warning |
 | [XKB-711] | `unsupported-symbols-field` | A legacy X11 symbol field is not supported | Warning |
 | [XKB-742] | `incompatible-keymap-text-format` | The keymap has features unsupported in the target format | Error |
-| [XKB-755] | `unsupported-machine-flags` | Unsupported `xkb_machine_flags` value | Error |
+| [XKB-755] | `unsupported-machine-flags` | Unsupported `enum xkb_machine_flags` value | Error |
 | [XKB-762] | `rules-invalid-layout-index-percent-expansion` | Cannot expand `%%i`: missing layout or variant in MLVO rule fields | Error |
 | [XKB-769] | `invalid-xkb-syntax` | The XKB syntax is invalid and the file cannot be parsed | Error |
 | [XKB-770] | `undefined-keycode` | Reference to an undefined keycode | Warning |
@@ -104,7 +104,7 @@ There are currently 100 entries.
 | [XKB-876] | `abi-forward-compat` | ABI forward-compatibility check failed | Error |
 | [XKB-883] | `conflicting-key-action` | Warn if there are conflicting actions while merging keys | Warning |
 | [XKB-893] | `conflicting-key-type-merging-groups` | Warn if there are conflicting key types while merging groups | Warning |
-| [XKB-899] | `unsupported-machine-builder-flags` | Unsupported `xkb_machine_builder_flags` value | Error |
+| [XKB-899] | `unsupported-machine-builder-flags` | Unsupported `enum xkb_machine_builder_flags` value | Error |
 | [XKB-901] | `conflicting-key-symbols-entry` | Conflicting symbols entry for a key | Error |
 | [XKB-903] | `missing-symbols-group-name-index` | Missing group index in a group name entry | Warning |
 | [XKB-914] | `abi-backward-compat` | ABI backward-compatibility check failed | Error |
@@ -130,7 +130,6 @@ A reference counter reached its maximum and cannot track further references.
 The corresponding object will allow further calls to `*_ref()`/`*_unref()`,
 but it will never be freed, thus creating a memory leak.
 
-
 ### XKB-021 – Deprecated section {#XKB-021}
 
 <dl>
@@ -153,7 +152,6 @@ xkbcommon can parse the following number literal formats:
 - *decimal floating-point number:* 1.23, etc.
 - *hexadecimal integer:* prefixed with “0x”: 0x123, 0xff, 0xAB, etc.
 
-
 ### XKB-043 – Conflicting key type preserve entries {#XKB-043}
 
 <dl>
@@ -173,7 +171,6 @@ xkbcommon can parse the following number literal formats:
 The result of the operation is not representable in the corresponding
 datatype and overflowed.
 
-
 ### XKB-060 – Unsupported modifier mask {#XKB-060}
 
 <dl>
@@ -183,7 +180,6 @@ datatype and overflowed.
 </dl>
 
 The modifier mask does not represent valid modifiers.
-
 
 ### XKB-077 – Expected array entry {#XKB-077}
 
@@ -210,7 +206,6 @@ See: Appendix A [“KEYSYM Encoding”][encoding] of the X Window System Protoco
 
 @sa keysyms
 
-
 ### XKB-101 – Illegal keycode alias {#XKB-101}
 
 <dl>
@@ -231,7 +226,6 @@ xkbcommon replaces keysyms it does not recognize by the keysym `NoSymbol`.
 
 You may find the list of supported keysyms in
 `include/xkbcommon/xkbcommon-keysyms.h`.
-
 
 #### Examples
 
@@ -298,7 +292,7 @@ key <AB08> {[ comma, semicolon, periodcentered, multiply ]};
 <dl>
   <dt>Since</dt><dd>1.14.0</dd>
   <dt>Type</dt><dd>Error</dd>
-  <dt>Summary</dt><dd>Unsupported `xkb_keymap_key_iterator_flags` value</dd>
+  <dt>Summary</dt><dd>Unsupported `enum xkb_keymap_key_iterator_flags` value</dd>
 </dl>
 
 Use the following to check if the linked libxkbcommon supports a given flag:
@@ -306,7 +300,6 @@ Use the following to check if the linked libxkbcommon supports a given flag:
 ```c
 xkb_feature_supported(XKB_FEATURE_ENUM_KEYMAP_KEY_ITERATOR_FLAGS, flag)
 ```
-
 
 ### XKB-150 – Wrong statement type {#XKB-150}
 
@@ -386,7 +379,6 @@ Use the following to check if the linked libxkbcommon supports a given flag:
 xkb_feature_supported(XKB_FEATURE_ENUM_LAYOUT_OUT_OF_RANGE_MODE, flag)
 ```
 
-
 ### XKB-222 – Unknown statement {#XKB-222}
 
 <dl>
@@ -404,7 +396,6 @@ Please check if:
 - the [keymap format](@ref xkb_keymap_format) used for parsing is correct;
 - the statement is supported in a [newer version of xkbcommon](release-notes.md).
 
-
 ### XKB-237 – Unsupported layout index {#XKB-237}
 
 <dl>
@@ -417,7 +408,6 @@ xkbcommon supports different *layout index* ranges, depending on the target
 *keymap format*:
 - `::XKB_KEYMAP_FORMAT_TEXT_V1`: 1..4
 - `::XKB_KEYMAP_FORMAT_TEXT_V2`: 1..32
-
 
 ### XKB-239 – Conflicting key type level names {#XKB-239}
 
@@ -451,8 +441,13 @@ xkbcommon supports different *layout index* ranges, depending on the target
   <dt>Summary</dt><dd>Unsupported keymap format</dd>
 </dl>
 
-See `xkb_keymap_format` for the list of valid values.
+See `enum xkb_keymap_format` for the list of valid values.
 
+Use the following to check if the linked libxkbcommon supports a given format:
+
+```c
+xkb_feature_supported(XKB_FEATURE_ENUM_KEYMAP_FORMAT, format)
+```
 
 ### XKB-282 – Unrecognized rmlvo value {#XKB-282}
 
@@ -479,7 +474,6 @@ This may be:
 [xkeyboard-config]: https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config
 [rules]: @ref config-rules-def
 
-
 ### XKB-286 – Undefined key type {#XKB-286}
 
 <dl>
@@ -500,7 +494,6 @@ Some keysyms have ambiguous meaning. It is advised to migrate to an alternative 
 if possible, as deprecated keysyms may be removed in the future. Consider using Unicode
 keysyms (`Unnnn`) if relevant.
 
-
 ### XKB-302 – Deprecated keysym name {#XKB-302}
 
 <dl>
@@ -511,7 +504,6 @@ keysyms (`Unnnn`) if relevant.
 
 Some keysym names have typos, unconventional names or are historical aliases.
 Please consider migrating to the reference name reported in the warning message.
-
 
 ### XKB-305 – Non base group name {#XKB-305}
 
@@ -531,7 +523,6 @@ Please consider migrating to the reference name reported in the warning message.
 
 Shift levels are _one_-indexed. xkbcommon supports two formats of shift levels:
 as numbers and as identifiers `LevelN`, where `N` is in the range (1..8).
-
 
 ### XKB-338 – Included file not found {#XKB-338}
 
@@ -563,7 +554,6 @@ as numbers and as identifiers `LevelN`, where `N` is in the range (1..8).
 [Overlays]: @ref key-behavior-overlay
 [overlapping overlay]: @ref overlapping-overlays
 
-
 ### XKB-362 – Unsupported legacy action {#XKB-362}
 
 <dl>
@@ -574,7 +564,6 @@ as numbers and as identifiers `LevelN`, where `N` is in the range (1..8).
 
 This action will be treated as `NoAction()`. See @ref unsupported-legacy-x11-actions ""
 for further information.
-
 
 ### XKB-366 – Layout count limit exceeded {#XKB-366}
 
@@ -589,7 +578,7 @@ for further information.
 <dl>
   <dt>Since</dt><dd>1.14.0</dd>
   <dt>Type</dt><dd>Error</dd>
-  <dt>Summary</dt><dd>Unsupported `xkb_a11y_flags` value</dd>
+  <dt>Summary</dt><dd>Unsupported `enum xkb_a11y_flags` value</dd>
 </dl>
 
 Use the following to check if the linked libxkbcommon supports a given flag:
@@ -597,7 +586,6 @@ Use the following to check if the linked libxkbcommon supports a given flag:
 ```c
 xkb_feature_supported(XKB_FEATURE_ENUM_A11Y_FLAGS, flag)
 ```
-
 
 ### XKB-378 – Duplicate entry {#XKB-378}
 
@@ -627,7 +615,6 @@ The constructor used to create an `xkb_state` may restrict the subset
 of the API it may use.
 See [state roles](@ref xkb-state-roles) for further details.
 
-
 ### XKB-407 – Conflicting key type definitions {#XKB-407}
 
 <dl>
@@ -637,7 +624,6 @@ See [state roles](@ref xkb-state-roles) for further details.
 </dl>
 
 The given key type is defined multiple times, but only one definition is kept.
-
 
 ### XKB-417 – Out of keymap range layout {#XKB-417}
 
@@ -661,7 +647,6 @@ a layout that is not defined in this keymap. Valid values are:
 @sa @ref XKB-237 "" for values beyond the limits of the keymap format itself
 @sa [Out-of-range layout policy](@ref xkb_layout_out_of_range_policy) for the
 policy that governs out-of-range layouts.
-
 
 ### XKB-428 – Global defaults wrong scope {#XKB-428}
 
@@ -731,7 +716,6 @@ The present warning is shown when no default section is defined.
 To solve this, either fix the include statement by specifying the exact section to
 include, or declare a default section in the included file.
 
-
 ### XKB-450 – Abi invalid struct size {#XKB-450}
 
 <dl>
@@ -747,7 +731,6 @@ to initialize the struct correctly, e.g. by omitting:
 ```c
 .size = sizeof(struct xkb_foo)
 ```
-
 
 ### XKB-453 – Invalid modifier map mask {#XKB-453}
 
@@ -770,7 +753,6 @@ serialize multiple X11 core modifiers only if some of the original
 [`modifier_map`](@ref modmap-statement) entries used a keysym.
 </dd>
 </dl>
-
 
 ### XKB-461 – Conflicting key symbol {#XKB-461}
 
@@ -798,7 +780,6 @@ serialize multiple X11 core modifiers only if some of the original
 
 Numeric keysyms are not human-friendly. Use the corresponding named keysym
 or Unicode keysym, if available.
-
 
 #### Examples
 
@@ -861,7 +842,6 @@ key <AE01> { [ U1ED0 ] };
 
 See `xkb_keycode_t` for the valid range of keycodes.
 
-
 ### XKB-542 – Invalid file encoding {#XKB-542}
 
 <dl>
@@ -921,13 +901,12 @@ See `xkb_keycode_t` for the valid range of keycodes.
 xkbcommon support the Unicode sequence `\u{NNNN}`, where `NNNN` denotes a
 Unicode code point in hexadecimal format in the range `1‥0x10ffff`.
 
-
 ### XKB-611 – Unsupported events flags {#XKB-611}
 
 <dl>
   <dt>Since</dt><dd>1.14.0</dd>
   <dt>Type</dt><dd>Error</dd>
-  <dt>Summary</dt><dd>Unsupported `xkb_events_flags` value</dd>
+  <dt>Summary</dt><dd>Unsupported `enum xkb_events_flags` value</dd>
 </dl>
 
 Use the following to check if the linked libxkbcommon supports a given flag:
@@ -935,7 +914,6 @@ Use the following to check if the linked libxkbcommon supports a given flag:
 ```c
 xkb_feature_supported(XKB_FEATURE_ENUM_EVENTS_FLAGS, flag)
 ```
-
 
 ### XKB-623 – Invalid real modifier {#XKB-623}
 
@@ -955,7 +933,6 @@ xkb_feature_supported(XKB_FEATURE_ENUM_EVENTS_FLAGS, flag)
 
 xkbcommon requires to define at least one include path in order to look up
 XKB files. See @ref include-path "" for further details.
-
 
 ### XKB-639 – Unknown default field {#XKB-639}
 
@@ -989,7 +966,6 @@ xkbcommon support the following escape sequences in string literals:
 | `\NNNN`         | _Octal_ escape, `NNNN` in range `1‥0o377`                  |
 | `\u{NNNN}`      | _Unicode_ hexadecimal escape, `NNNN` in range `1‥0x10ffff` |
 
-
 ### XKB-661 – Invalid included file {#XKB-661}
 
 <dl>
@@ -1009,7 +985,6 @@ xkbcommon support the following escape sequences in string literals:
 The locale is either invalid (not installed on the system) or not registered
 in the X11 Compose registry.
 
-
 ### XKB-685 – Invalid compose syntax {#XKB-685}
 
 <dl>
@@ -1027,7 +1002,6 @@ in the X11 Compose registry.
 </dl>
 
 A level must have exactly the same number of keysyms and actions.
-
 
 ### XKB-700 – Multiple groups at once {#XKB-700}
 
@@ -1055,13 +1029,12 @@ A level must have exactly the same number of keysyms and actions.
 
 See @ref keymap-support "" for further details.
 
-
 ### XKB-755 – Unsupported machine flags {#XKB-755}
 
 <dl>
   <dt>Since</dt><dd>1.14.0</dd>
   <dt>Type</dt><dd>Error</dd>
-  <dt>Summary</dt><dd>Unsupported `xkb_machine_flags` value</dd>
+  <dt>Summary</dt><dd>Unsupported `enum xkb_machine_flags` value</dd>
 </dl>
 
 Use the following to check if the linked libxkbcommon supports a given flag:
@@ -1069,7 +1042,6 @@ Use the following to check if the linked libxkbcommon supports a given flag:
 ```c
 xkb_feature_supported(XKB_FEATURE_ENUM_MACHINE_FLAGS, flag)
 ```
-
 
 ### XKB-762 – Rules invalid layout index percent expansion {#XKB-762}
 
@@ -1090,7 +1062,6 @@ To fix the error, either remove the `:%%i` specifier or add a the relevant
 [KcCGST]: @ref KcCGST-intro
 [MLVO]: @ref RMLVO-intro
 
-
 ### XKB-769 – Invalid xkb syntax {#XKB-769}
 
 <dl>
@@ -1100,7 +1071,6 @@ To fix the error, either remove the `:%%i` specifier or add a the relevant
 </dl>
 
 See @ref keymap-text-format-v1-v2 "" for further details.
-
 
 ### XKB-770 – Undefined keycode {#XKB-770}
 
@@ -1136,7 +1106,6 @@ See @ref keymap-text-format-v1-v2 "" for further details.
 
 @todo detailed explanation and examples
 
-
 ### XKB-812 – Unknown field {#XKB-812}
 
 <dl>
@@ -1161,8 +1130,13 @@ See @ref keymap-text-format-v1-v2 "" for further details.
   <dt>Summary</dt><dd>Unsupported keymap serialization flags</dd>
 </dl>
 
-See `::xkb_keymap_serialize_flags` for the list of valid flags.
+See `enum xkb_keymap_serialize_flags` for the list of valid flags.
 
+Use the following to check if the linked libxkbcommon supports a given flag:
+
+```c
+xkb_feature_supported(XKB_FEATURE_ENUM_KEYMAP_SERIALIZE_FLAGS, flag)
+```
 
 ### XKB-844 – Unknown action type {#XKB-844}
 
@@ -1174,7 +1148,6 @@ See `::xkb_keymap_serialize_flags` for the list of valid flags.
 
 See @ref key-actions "" for the list of supported actions.
 
-
 ### XKB-870 – Unbalanced key event stream {#XKB-870}
 
 <dl>
@@ -1184,7 +1157,6 @@ See @ref key-actions "" for the list of supported actions.
 </dl>
 
 The input stream of key events must have balanced key presses and releases.
-
 
 ### XKB-876 – Abi forward compat {#XKB-876}
 
@@ -1196,7 +1168,6 @@ The input stream of key events must have balanced key presses and releases.
 
 The caller was compiled against a newer version of the library and is
 using fields unknown to this version.
-
 
 ### XKB-883 – Conflicting key action {#XKB-883}
 
@@ -1219,7 +1190,7 @@ using fields unknown to this version.
 <dl>
   <dt>Since</dt><dd>1.14.0</dd>
   <dt>Type</dt><dd>Error</dd>
-  <dt>Summary</dt><dd>Unsupported `xkb_machine_builder_flags` value</dd>
+  <dt>Summary</dt><dd>Unsupported `enum xkb_machine_builder_flags` value</dd>
 </dl>
 
 Use the following to check if the linked libxkbcommon supports a given flag:
@@ -1227,7 +1198,6 @@ Use the following to check if the linked libxkbcommon supports a given flag:
 ```c
 xkb_feature_supported(XKB_FEATURE_ENUM_MACHINE_BUILDER_FLAGS, flag)
 ```
-
 
 ### XKB-901 – Conflicting key symbols entry {#XKB-901}
 
@@ -1256,7 +1226,6 @@ xkb_feature_supported(XKB_FEATURE_ENUM_MACHINE_BUILDER_FLAGS, flag)
 The caller was compiled against an older version of the library and is
 missing fields that are mandatory in this version.
 
-
 ### XKB-917 – Unknown section flag {#XKB-917}
 
 <dl>
@@ -1266,7 +1235,6 @@ missing fields that are mandatory in this version.
 </dl>
 
 See the list of valid [section flags](@ref section-flags-def).
-
 
 ### XKB-935 – Conflicting key fields {#XKB-935}
 
@@ -1302,7 +1270,6 @@ See the list of valid [section flags](@ref section-flags-def).
 
 See @ref rule-file-format "" for further information.
 
-
 ### XKB-971 – Undeclared modifiers in key type {#XKB-971}
 
 <dl>
@@ -1313,7 +1280,6 @@ See @ref rule-file-format "" for further information.
 
 The modifiers used in `map` or `preserve` entries should be declared using the entry
 `modifiers` in the key type.
-
 
 [XKB-006]: @ref XKB-006
 [XKB-021]: @ref XKB-021
