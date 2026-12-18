@@ -907,24 +907,7 @@ test_state_update_basics(struct xkb_context *ctx)
     struct xkb_state * states[] = {state1, state2};
     for (size_t s = 0; s < ARRAY_SIZE(states); s++) {
         struct xkb_state * const state = states[s];
-        assert(xkb_state_serialize_mods(state, XKB_STATE_MODS_DEPRESSED) == 0);
-        assert(xkb_state_serialize_mods(state, XKB_STATE_MODS_LATCHED) ==
-            event.components.components.latched_mods);
-        assert(xkb_state_serialize_mods(state, XKB_STATE_MODS_LOCKED) ==
-            event.components.components.locked_mods);
-        assert(xkb_state_serialize_mods(state, XKB_STATE_MODS_EFFECTIVE) ==
-            event.components.components.mods);
-        assert(xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_DEPRESSED) == 0);
-        assert(xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_LATCHED) ==
-            (xkb_layout_index_t)event.components.components.latched_group);
-        assert(xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_LOCKED) ==
-            (xkb_layout_index_t)event.components.components.locked_group);
-        assert(xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE) ==
-            event.components.components.group);
-        assert(xkb_state_serialize_leds(state, XKB_STATE_LEDS) ==
-            event.components.components.leds);
-        assert(xkb_state_serialize_controls(state, XKB_STATE_CONTROLS_EFFECTIVE) ==
-               (enum xkb_keyboard_control_flags)event.components.components.controls);
+        check_state_against_event(state, event);
     }
 
     xkb_state_unref(state1);

@@ -293,3 +293,27 @@ check_events(struct xkb_events *iter,
     const struct xkb_event expected[] = { __VA_ARGS__ };        \
     assert(check_events((got), expected, ARRAY_SIZE(expected)));\
 } while (0)
+
+#define check_state_against_event(state, event) do {                                  \
+    assert(xkb_event_get_type(&(event)) == XKB_EVENT_TYPE_STATE_COMPONENTS);          \
+    assert(xkb_state_serialize_mods((state), XKB_STATE_MODS_DEPRESSED) ==             \
+           (event).components.components.base_mods);                                  \
+    assert(xkb_state_serialize_mods((state), XKB_STATE_MODS_LATCHED) ==               \
+           (event).components.components.latched_mods);                               \
+    assert(xkb_state_serialize_mods((state), XKB_STATE_MODS_LOCKED) ==                \
+           (event).components.components.locked_mods);                                \
+    assert(xkb_state_serialize_mods((state), XKB_STATE_MODS_EFFECTIVE) ==             \
+           (event).components.components.mods);                                       \
+    assert(xkb_state_serialize_layout((state), XKB_STATE_LAYOUT_DEPRESSED) ==         \
+           (xkb_layout_index_t)((event).components.components.base_group));           \
+    assert(xkb_state_serialize_layout((state), XKB_STATE_LAYOUT_LATCHED) ==           \
+           (xkb_layout_index_t)((event).components.components.latched_group));        \
+    assert(xkb_state_serialize_layout((state), XKB_STATE_LAYOUT_LOCKED) ==            \
+           (xkb_layout_index_t)((event).components.components.locked_group));         \
+    assert(xkb_state_serialize_layout((state), XKB_STATE_LAYOUT_EFFECTIVE) ==         \
+           (event).components.components.group);                                      \
+    assert(xkb_state_serialize_leds((state), XKB_STATE_LEDS) ==                       \
+           (event).components.components.leds);                                       \
+    assert(xkb_state_serialize_controls((state), XKB_STATE_CONTROLS_EFFECTIVE) ==     \
+           (enum xkb_keyboard_control_flags)((event).components.components.controls));\
+} while (0)
