@@ -995,7 +995,7 @@ XkbKey(const struct xkb_keymap *keymap, xkb_keycode_t kc)
 }
 
 /**
- * Returns the the next *defined* key (i.e. with a name) in the given
+ * Returns the next *defined* key (i.e. with a name) in the given
  * direction, starting from kc (inclusive). I.e. the key with either:
  * - the smallest keycode >= kc if ascending = true, or
  * - the largest keycode <= kc if ascending = false.

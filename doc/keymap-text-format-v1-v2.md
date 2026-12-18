@@ -3172,7 +3172,7 @@ xkb_symbols {
 by: `1 << mod_index`, where `mod_index` is:
 - Fixed for the *real* modifiers, in order to match the X11 values.
   See [real modifiers mapping](@ref real-modifier).
-- Implementation-dependent for the the *virtual* modifiers.
+- Implementation-dependent for the *virtual* modifiers.
   See @ref xkbcommon-vmod-encoding "" for further details.
 
 [canonical modifier]: @ref canonical-modifier-def
