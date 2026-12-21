@@ -86,6 +86,14 @@ code, span.tt {
     border-radius: 6px;
 }
 
+div.line {
+    /* Code should never wrap! */
+    text-wrap: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    white-space: pre;
+}
+
 /*******************************************************************************
  * Error index
  ******************************************************************************/
