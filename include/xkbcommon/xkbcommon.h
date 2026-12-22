@@ -2312,7 +2312,11 @@ struct xkb_keymap_serialize_config {
     /**
      * Mask of [serialization flags].
      *
-     * @sa `enum xkb_keymap_serialize_flags`
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_keymap_serialize_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_KEYMAP_SERIALIZE_NO_FLAGS`
      *
      * @since 1.14.0
      *
@@ -2322,7 +2326,8 @@ struct xkb_keymap_serialize_config {
     /**
      * Target [keymap format].
      *
-     * @sa `enum xkb_keymap_format`
+     * @pre Value must be a valid enumerator of `enum xkb_keymap_format`,
+     * or `::XKB_KEYMAP_USE_ORIGINAL_FORMAT`.
      *
      * @since 1.14.0
      *
@@ -2626,8 +2631,13 @@ struct xkb_keymap_key_iterator_config {
      */
     uint32_t size;
     /**
-     * [Flags] to control the iterator behavior, or `0`
-     * (`::XKB_KEYMAP_KEY_ITERATOR_NO_FLAGS`) for the default.
+     * [Flags] to control the iterator behavior.
+     *
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_keymap_key_iterator_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_KEYMAP_KEY_ITERATOR_NO_FLAGS`
      *
      * @since 1.14.0
      *
@@ -3786,7 +3796,8 @@ struct xkb_event_components {
     /**
      * Mask of the changed [state components].
      *
-     * @sa `enum xkb_state_component`
+     * @invariant Value is a mask of the enumerators of
+     * `enum xkb_state_component`.
      *
      * @since 1.14.0
      *
@@ -3886,7 +3897,9 @@ struct xkb_event_components {
     /**
      * Serialized [keyboard controls].
      *
-     * @sa `enum xkb_keyboard_control_flags`
+     * @invariant Value is a mask of the enumerators of
+     * `enum xkb_keyboard_control_flags`.
+     *
      * @sa `::XKB_STATE_CONTROLS_EFFECTIVE`
      *
      * @since 1.14.0
@@ -4007,7 +4020,8 @@ struct xkb_event_pointer_motion {
     /**
      * [Motions flags](@ref xkb_pointer_motion_flags)
      *
-     * @sa `enum xkb_pointer_motion_flags`
+     * @invariant Value is a mask of the enumerators of
+     * `enum xkb_pointer_motion_flags`.
      *
      * @since 1.14.0
      */
@@ -4137,7 +4151,8 @@ struct xkb_event_pointer_button {
      *
      * Meaningful only when `#count` is `0`.
      *
-     * @sa `enum xkb_pointer_button_state`
+     * @invariant Value is a mask of the enumerators of
+     * `enum xkb_pointer_button_state`.
      *
      * @since 1.14.0
      */
@@ -4286,10 +4301,12 @@ struct xkb_events_config {
      */
     uint32_t size;
     /**
-     * [Flags] to control the behavior of [events collections], or `0`
-     * (`::XKB_EVENTS_NO_FLAGS`) for the default.
+     * [Flags] to control the behavior of [events collections].
      *
-     * @sa `enum xkb_events_flags`
+     * @pre Value must be a mask of the enumerators of `enum xkb_events_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_EVENTS_NO_FLAGS`
      *
      * @since 1.14.0
      *
@@ -4511,10 +4528,13 @@ struct xkb_machine_builder_config {
      */
     uint32_t size;
     /**
-     * [Flags] to control the behavior of [state machine builders], or `0`
-     * (`::XKB_MACHINE_BUILDER_NO_FLAGS`) for the default.
+     * [Flags] to control the behavior of [state machine builders].
      *
-     * @sa `enum xkb_machine_builder_flags`
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_machine_builder_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_MACHINE_BUILDER_NO_FLAGS`
      *
      * @since 1.14.0
      *
@@ -4523,10 +4543,13 @@ struct xkb_machine_builder_config {
      */
     uint32_t builder_flags;
     /**
-     * [Flags] to control the behavior of [state machines], or `0`
-     * (`::XKB_MACHINE_NO_FLAGS`) for the default.
+     * [Flags] to control the behavior of [state machines].
      *
-     * @sa `enum xkb_machine_flags`
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_machine_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_MACHINE_NO_FLAGS`
      *
      * @since 1.14.0
      *
@@ -4735,6 +4758,12 @@ struct xkb_machine_builder_a11y_update {
     /**
      * Mask of [accessibility flags] to modify.
      *
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_a11y_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_A11Y_NO_FLAGS`
+     *
      * @since 1.14.0
      *
      * [accessibility flags]: @ref xkb_a11y_flags
@@ -4745,6 +4774,12 @@ struct xkb_machine_builder_a11y_update {
      *
      * Flags in #affect_flags but not in #flags are cleared.
      * Flags outside #affect_flags are not changed.
+     *
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_a11y_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_A11Y_NO_FLAGS`
      *
      * @since 1.14.0
      *
@@ -5153,7 +5188,11 @@ struct xkb_layout_out_of_range_policy {
     /**
      * [Policy] to use to handle out-of-range layout indices.
      *
-     * @sa `enum xkb_layout_out_of_range_mode`
+     * @pre Value must be a valid enumerator of
+     * `enum xkb_layout_out_of_range_mode`.
+     *
+     * @par Default
+     * `0`: `::XKB_LAYOUT_OUT_OF_RANGE_WRAP`
      *
      * @since 1.14.0
      *
@@ -5306,7 +5345,11 @@ struct xkb_state_components_update {
      *
      * Other components are ignored.
      *
-     * @sa `enum xkb_state_component`
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_state_component`.
+     *
+     * @par Default
+     * `0`: `::XKB_STATE_NO_COMPONENT`
      *
      * @since 1.14.0
      */
@@ -5384,11 +5427,17 @@ struct xkb_state_components_update {
     /**
      * Mask of boolean [keyboard controls] to affect.
      *
-     * Only controls present in this mask are considered when updating
-     * `#controls`. Only considered if `::XKB_STATE_CONTROLS_EFFECTIVE` is set in
+     * Only considered if `::XKB_STATE_CONTROLS_EFFECTIVE` is set in
      * `#components`.
      *
-     * @sa `enum xkb_keyboard_control_flags`
+     * Only controls present in this mask are considered when updating
+     * `#controls`.
+     *
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_keyboard_control_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_KEYBOARD_CONTROL_NO_FLAGS`
      *
      * @since 1.14.0
      *
@@ -5396,12 +5445,18 @@ struct xkb_state_components_update {
      */
     uint32_t affect_controls;
     /**
-     * Mask of boolean [keyboard controls] to enable or disable.
+     * Boolean [keyboard controls] to enable or disable.
      *
-     * Only controls in `#affect_controls` are considered. Only considered
-     * if `::XKB_STATE_CONTROLS_EFFECTIVE` is set in `#components`.
+     * Only considered if `::XKB_STATE_CONTROLS_EFFECTIVE` is set in
+     * `#components`.
      *
-     * @sa `enum xkb_keyboard_control_flags`
+     * Only controls in `#affect_controls` are considered.
+     *
+     * @pre Value must be a mask of the enumerators of
+     * `enum xkb_keyboard_control_flags`.
+     *
+     * @par Default
+     * `0`: `::XKB_KEYBOARD_CONTROL_NO_FLAGS`
      *
      * @since 1.14.0
      *
