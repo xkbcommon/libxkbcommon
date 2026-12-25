@@ -260,6 +260,8 @@ if cc.compiles(
 )
     configh_data.set10('HAVE_ATTR_COUNTED_BY', true)
 endif
+have_fork = cc.has_function('fork', prefix: '#include <unistd.h>')
+configh_data.set10('HAVE_FORK', have_fork)
 if cc.has_header_symbol('unistd.h', 'eaccess', prefix: system_ext_define)
     configh_data.set10('HAVE_EACCESS', true)
 endif
