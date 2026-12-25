@@ -363,7 +363,7 @@ test(
     ),
     env: test_env,
 )
-if get_option('enable-x11')
+if get_option('enable-x11') and have_fork
     has_xvfb = find_program('Xvfb', required: false)
     has_xkbcomp = find_program('xkbcomp', required: false)
     # We only warn because the build machine may not be the same

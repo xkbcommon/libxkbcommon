@@ -48,7 +48,7 @@
                   ##__VA_ARGS__, expected, got)
 
 /* Enable testing assertion failures */
-#if defined(__unix__) || defined(__APPLE__)
+#if HAVE_FORK && (defined(__unix__) || defined(__APPLE__))
     #include <sys/wait.h>
     #include <sys/mman.h>
     #include <unistd.h>
