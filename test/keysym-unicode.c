@@ -7,7 +7,7 @@
 
 #include "test.h"
 
-#ifdef _WIN32
+#if !HAVE_FORK
 
 int
 main(void)
