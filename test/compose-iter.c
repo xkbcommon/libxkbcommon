@@ -53,9 +53,9 @@ xkb_compose_table_for_each(struct xkb_compose_table *table,
                            xkb_compose_table_iter_t iter,
                            void *data)
 {
-    if (darray_size(table->nodes) <= 1) {
+    if (table->root == 0) {
         return;
     }
     xkb_keysym_t syms[COMPOSE_MAX_LHS_LEN];
-    for_each_helper(table, iter, data, syms, 0, 1);
+    for_each_helper(table, iter, data, syms, 0, table->root);
 }

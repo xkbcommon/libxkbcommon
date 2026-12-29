@@ -100,6 +100,8 @@ struct xkb_compose_table {
 
     darray_char utf8;
     darray(struct compose_node) nodes;
+    /* Offset of the root node in nodes, or 0 if the table is empty. */
+    uint32_t root;
 };
 
 struct xkb_compose_table_entry {

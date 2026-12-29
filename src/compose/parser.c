@@ -15,6 +15,8 @@
 #include "config.h"
 
 #include <errno.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "xkbcommon/xkbcommon-keysyms.h"
@@ -321,14 +323,233 @@ struct production {
     xkb_mod_mask_t mods;
 };
 
+/*
+ * Index of the nodes created while parsing, keyed by the offset of the
+ * parent (prefix) node and the keysym.  It allows finding the node for a
+ * sequence element in constant time, instead of walking the lokid/hikid
+ * chain, whose length depends on the order of the input and can make
+ * parsing quadratic (e.g. sequences sorted by keysym).
+ *
+ * While parsing, the nodes of each level are simply chained through
+ * hikid (lokid is unused).  Once parsing is finished, each level is
+ * sorted and relinked as a balanced binary search tree, which is the
+ * shape expected by the compose state and the table iterator.
+ */
+struct compose_index_entry {
+    uint32_t parent;
+    xkb_keysym_t keysym;
+    uint32_t offset;
+    bool used;
+    bool deleted;
+};
+
+struct compose_index {
+    struct compose_index_entry *entries;
+    size_t capacity;
+    size_t count;
+    size_t deleted;
+};
+
+static uint32_t
+compose_index_hash(uint32_t parent, xkb_keysym_t keysym)
+{
+    uint32_t hash = parent * 2654435761u ^ (uint32_t) keysym * 2246822519u;
+    hash ^= hash >> 15;
+    hash *= 3266489917u;
+    hash ^= hash >> 13;
+    return hash;
+}
+
+static void
+compose_index_grow(struct compose_index *index)
+{
+    const size_t new_capacity = index->capacity ? index->capacity * 2 : 1024;
+    struct compose_index_entry *entries =
+        calloc(new_capacity, sizeof(*entries));
+    if (!entries)
+        abort();
+    for (size_t i = 0; i < index->capacity; i++) {
+        const struct compose_index_entry *entry = &index->entries[i];
+        if (!entry->used || entry->deleted)
+            continue;
+        size_t pos = compose_index_hash(entry->parent, entry->keysym) &
+                     (new_capacity - 1);
+        while (entries[pos].used)
+            pos = (pos + 1) & (new_capacity - 1);
+        entries[pos] = *entry;
+    }
+    free(index->entries);
+    index->entries = entries;
+    index->capacity = new_capacity;
+    index->deleted = 0;
+}
+
+static uint32_t
+compose_index_lookup(const struct compose_index *index, uint32_t parent,
+                     xkb_keysym_t keysym)
+{
+    if (!index->capacity)
+        return 0;
+    size_t pos = compose_index_hash(parent, keysym) & (index->capacity - 1);
+    while (index->entries[pos].used) {
+        const struct compose_index_entry *entry = &index->entries[pos];
+        if (!entry->deleted && entry->parent == parent &&
+            entry->keysym == keysym)
+            return entry->offset;
+        pos = (pos + 1) & (index->capacity - 1);
+    }
+    return 0;
+}
+
+static void
+compose_index_insert(struct compose_index *index, uint32_t parent,
+                     xkb_keysym_t keysym, uint32_t offset)
+{
+    if ((index->count + index->deleted + 1) * 10 >= index->capacity * 7)
+        compose_index_grow(index);
+    size_t pos = compose_index_hash(parent, keysym) & (index->capacity - 1);
+    size_t first_deleted = SIZE_MAX;
+    while (index->entries[pos].used) {
+        struct compose_index_entry *entry = &index->entries[pos];
+        if (entry->deleted && first_deleted == SIZE_MAX)
+            first_deleted = pos;
+        pos = (pos + 1) & (index->capacity - 1);
+    }
+    if (first_deleted != SIZE_MAX) {
+        pos = first_deleted;
+        index->deleted--;
+    }
+    index->entries[pos] = (struct compose_index_entry) {
+        .parent = parent,
+        .keysym = keysym,
+        .offset = offset,
+        .used = true,
+        .deleted = false,
+    };
+    index->count++;
+}
+
+static void
+compose_index_remove(struct compose_index *index, uint32_t parent,
+                     xkb_keysym_t keysym)
+{
+    if (!index->capacity)
+        return;
+    size_t pos = compose_index_hash(parent, keysym) & (index->capacity - 1);
+    while (index->entries[pos].used) {
+        struct compose_index_entry *entry = &index->entries[pos];
+        if (!entry->deleted && entry->parent == parent &&
+            entry->keysym == keysym) {
+            entry->deleted = true;
+            index->count--;
+            index->deleted++;
+            return;
+        }
+        pos = (pos + 1) & (index->capacity - 1);
+    }
+}
+
+/* Remove a discarded subtree from the index.  Each node is discarded at
+ * most once, so the total cost over the whole parse is linear. */
+static void
+compose_index_discard(struct compose_index *index,
+                      struct xkb_compose_table *table,
+                      uint32_t parent, uint32_t offset)
+{
+    struct pending {
+        uint32_t parent;
+        uint32_t offset;
+    };
+    darray(struct pending) stack = darray_new();
+    darray_append(stack, ((struct pending) { parent, offset }));
+    while (!darray_empty(stack)) {
+        const struct pending current =
+            darray_item(stack, darray_size(stack) - 1);
+        darray_remove_last(stack);
+        for (uint32_t curr = current.offset; curr != 0;) {
+            const struct compose_node *node =
+                &darray_item(table->nodes, curr);
+            const uint32_t next = node->hikid;
+            compose_index_remove(index, current.parent, node->keysym);
+            if (!node->is_leaf && node->internal.eqkid != 0)
+                darray_append(stack,
+                              ((struct pending) { curr,
+                                                  node->internal.eqkid }));
+            curr = next;
+        }
+    }
+    darray_free(stack);
+}
+
+struct compose_level_entry {
+    xkb_keysym_t keysym;
+    uint32_t offset;
+};
+
+static int
+compose_level_entry_cmp(const void *a, const void *b)
+{
+    const struct compose_level_entry *ea = a;
+    const struct compose_level_entry *eb = b;
+    if (ea->keysym < eb->keysym)
+        return -1;
+    if (ea->keysym > eb->keysym)
+        return 1;
+    return 0;
+}
+
+static uint32_t
+compose_rebalance_level(struct xkb_compose_table *table,
+                        const struct compose_level_entry *entries,
+                        size_t lo, size_t hi)
+{
+    if (lo >= hi)
+        return 0;
+    const size_t mid = lo + (hi - lo) / 2;
+    const uint32_t offset = entries[mid].offset;
+    struct compose_node *node = &darray_item(table->nodes, offset);
+    node->lokid = compose_rebalance_level(table, entries, lo, mid);
+    node = &darray_item(table->nodes, offset);
+    node->hikid = compose_rebalance_level(table, entries, mid + 1, hi);
+    return offset;
+}
+
+/* Sort each level of the tree and relink it as a balanced binary search
+ * tree.  Returns the new root offset of the level. */
+static uint32_t
+compose_rebalance(struct xkb_compose_table *table, uint32_t offset)
+{
+    if (offset == 0)
+        return 0;
+    darray(struct compose_level_entry) entries = darray_new();
+    for (uint32_t curr = offset; curr != 0;) {
+        const struct compose_node *node = &darray_item(table->nodes, curr);
+        darray_append(entries,
+                      ((struct compose_level_entry) { node->keysym, curr }));
+        curr = node->hikid;
+    }
+    qsort(darray_items(entries), darray_size(entries),
+          sizeof(struct compose_level_entry), compose_level_entry_cmp);
+    /* Rebalance the eqkid levels first; they are independent subtrees. */
+    for (size_t i = 0; i < darray_size(entries); i++) {
+        struct compose_node *node =
+            &darray_item(table->nodes, darray_item(entries, i).offset);
+        if (!node->is_leaf && node->internal.eqkid != 0)
+            node->internal.eqkid =
+                compose_rebalance(table, node->internal.eqkid);
+    }
+    const uint32_t root = compose_rebalance_level(
+        table, darray_items(entries), 0, darray_size(entries));
+    darray_free(entries);
+    return root;
+}
+
 static void
 add_production(struct xkb_compose_table *table, struct scanner *s,
+               struct compose_index *index,
                const struct production *production)
 {
-    unsigned int lhs_pos = 0;
-    uint32_t curr = darray_size(table->nodes) == 1 ? 0 : 1;
-    uint32_t *pptr = NULL;
-    struct compose_node *node = NULL;
+    uint32_t parent = 0;
 
     /* Warn before potentially going over the limit, discard silently after. */
     if (darray_size(table->nodes) + production->len + COMPOSE_MAX_LHS_LEN >
@@ -339,23 +560,12 @@ add_production(struct xkb_compose_table *table, struct scanner *s,
     if (darray_size(table->nodes) + production->len >= MAX_COMPOSE_NODES)
         return;
 
-    /*
-     * Insert the sequence to the ternary search tree, creating new nodes as
-     * needed.
-     *
-     * TODO: We insert in the order given, this means some inputs can create
-     * long O(n) chains, which results in total O(n^2) parsing time. We should
-     * ensure the tree is reasonably balanced somehow.
-     */
-    while (true) {
+    for (unsigned int lhs_pos = 0; lhs_pos < production->len; lhs_pos++) {
         const xkb_keysym_t keysym = production->lhs[lhs_pos];
         const bool last = lhs_pos + 1 == production->len;
+        uint32_t curr = compose_index_lookup(index, parent, keysym);
 
         if (curr == 0) {
-            /*
-             * Create a new node and update the parent pointer to it.
-             * Update the pointer first because the append invalidates it.
-             */
             struct compose_node new = {
                 .keysym = keysym,
                 .lokid = 0,
@@ -366,22 +576,25 @@ add_production(struct xkb_compose_table *table, struct scanner *s,
                 },
             };
             curr = darray_size(table->nodes);
-            if (pptr != NULL) {
-                *pptr = curr;
-                pptr = NULL;
-            }
             darray_append(table->nodes, new);
+            /* Chain the new node at the head of its level; the level is
+             * sorted and balanced once parsing is finished. */
+            struct compose_node *node = &darray_item(table->nodes, curr);
+            if (parent == 0) {
+                node->hikid = table->root;
+                table->root = curr;
+            } else {
+                struct compose_node *parent_node =
+                    &darray_item(table->nodes, parent);
+                node->hikid = parent_node->internal.eqkid;
+                parent_node->internal.eqkid = curr;
+            }
+            compose_index_insert(index, parent, keysym, curr);
         }
 
-        node = &darray_item(table->nodes, curr);
+        struct compose_node *node = &darray_item(table->nodes, curr);
 
-        if (keysym < node->keysym) {
-            pptr = &node->lokid;
-            curr = node->lokid;
-        } else if (keysym > node->keysym) {
-            pptr = &node->hikid;
-            curr = node->hikid;
-        } else if (!last) {
+        if (!last) {
             if (node->is_leaf) {
                 scanner_warn(s, XKB_LOG_MESSAGE_NO_ID,
                              "a sequence already exists which is a prefix of "
@@ -389,71 +602,74 @@ add_production(struct xkb_compose_table *table, struct scanner *s,
                 node->internal.eqkid = 0;
                 node->internal.is_leaf = false;
             }
-            lhs_pos++;
-            pptr = &node->internal.eqkid;
-            curr = node->internal.eqkid;
-        } else {
-            if (node->is_leaf) {
-                bool same_string =
-                    (node->leaf.utf8 == 0 && !production->has_string) ||
-                    (
-                        node->leaf.utf8 != 0 && production->has_string &&
-                        streq(&darray_item(table->utf8, node->leaf.utf8),
-                              production->string)
-                    );
-                bool same_keysym =
-                    (node->leaf.keysym == XKB_KEY_NoSymbol && !production->has_keysym) ||
-                    (
-                        node->leaf.keysym != XKB_KEY_NoSymbol && production->has_keysym &&
-                        node->leaf.keysym == production->keysym
-                    );
-                if (same_string && same_keysym) {
-                    scanner_warn(s, XKB_LOG_MESSAGE_NO_ID,
-                                 "this compose sequence is a duplicate of another; "
-                                 "skipping line");
-                    return;
-                } else {
-                    scanner_warn(s, XKB_LOG_MESSAGE_NO_ID,
-                                 "this compose sequence already exists; overriding");
-                }
-            } else if (node->internal.eqkid != 0) {
-                scanner_warn(s, XKB_LOG_MESSAGE_NO_ID,
-                             "this compose sequence is a prefix of another; "
-                             "overriding");
-                node->internal.eqkid = 0;
-            }
-
-            /* NOTE: If there was a previous entry, its string may *not* be
-             * reused in the UTF8 table and the corresponding memory is then
-             * wasted! */
-            if (production->has_string) {
-                const size_t len = strlen(production->string);
-                if (node->is_leaf && node->leaf.utf8 &&
-                    len <= strlen(&darray_item(table->utf8, node->leaf.utf8))) {
-                    /* There is a previous entry with an overwritable string */
-                    memcpy(&darray_item(table->utf8, node->leaf.utf8),
-                           production->string, len + 1);
-                } else {
-                    /* Cannot reuse string: allocate new one */
-                    node->leaf.utf8 = darray_size(table->utf8);
-                    darray_append_items(table->utf8, production->string,
-                                        (darray_size_t)strlen(production->string) + 1);
-                }
-            } else {
-                /* Ensure we reset possible previous entry */
-                node->leaf.utf8 = 0;
-            }
-
-            if (production->has_keysym) {
-                node->leaf.keysym = production->keysym;
-            } else {
-                /* Ensure we reset possible previous entry */
-                node->leaf.keysym = XKB_KEY_NoSymbol;
-            }
-
-            node->is_leaf = true;
-            return;
+            parent = curr;
+            continue;
         }
+
+        if (node->is_leaf) {
+            bool same_string =
+                (node->leaf.utf8 == 0 && !production->has_string) ||
+                (
+                    node->leaf.utf8 != 0 && production->has_string &&
+                    streq(&darray_item(table->utf8, node->leaf.utf8),
+                          production->string)
+                );
+            bool same_keysym =
+                (node->leaf.keysym == XKB_KEY_NoSymbol && !production->has_keysym) ||
+                (
+                    node->leaf.keysym != XKB_KEY_NoSymbol && production->has_keysym &&
+                    node->leaf.keysym == production->keysym
+                );
+            if (same_string && same_keysym) {
+                scanner_warn(s, XKB_LOG_MESSAGE_NO_ID,
+                             "this compose sequence is a duplicate of another; "
+                             "skipping line");
+                return;
+            } else {
+                scanner_warn(s, XKB_LOG_MESSAGE_NO_ID,
+                             "this compose sequence already exists; overriding");
+            }
+        } else if (node->internal.eqkid != 0) {
+            scanner_warn(s, XKB_LOG_MESSAGE_NO_ID,
+                         "this compose sequence is a prefix of another; "
+                         "overriding");
+            compose_index_discard(index, table, curr,
+                                  node->internal.eqkid);
+            node = &darray_item(table->nodes, curr);
+            node->internal.eqkid = 0;
+        }
+
+        /* NOTE: If there was a previous entry, its string may *not* be
+         * reused in the UTF8 table and the corresponding memory is then
+         * wasted! */
+        if (production->has_string) {
+            const size_t len = strlen(production->string);
+            if (node->is_leaf && node->leaf.utf8 &&
+                len <= strlen(&darray_item(table->utf8, node->leaf.utf8))) {
+                /* There is a previous entry with an overwritable string */
+                memcpy(&darray_item(table->utf8, node->leaf.utf8),
+                       production->string, len + 1);
+            } else {
+                /* Cannot reuse string: allocate new one */
+                node->leaf.utf8 = darray_size(table->utf8);
+                darray_append_items(table->utf8, production->string,
+                                    (darray_size_t)strlen(production->string) + 1);
+                node = &darray_item(table->nodes, curr);
+            }
+        } else {
+            /* Ensure we reset possible previous entry */
+            node->leaf.utf8 = 0;
+        }
+
+        if (production->has_keysym) {
+            node->leaf.keysym = production->keysym;
+        } else {
+            /* Ensure we reset possible previous entry */
+            node->leaf.keysym = XKB_KEY_NoSymbol;
+        }
+
+        node->is_leaf = true;
+        return;
     }
 }
 
@@ -501,11 +717,12 @@ parse_string_literal(struct xkb_context *ctx, const char *string)
 
 static bool
 parse(struct xkb_compose_table *table, struct scanner *s,
-      unsigned int include_depth);
+      struct compose_index *index, unsigned int include_depth);
 
 static bool
 do_include(struct xkb_compose_table *table, struct scanner *s,
-           const char *path, unsigned int include_depth)
+           struct compose_index *index, const char *path,
+           unsigned int include_depth)
 {
     FILE *file;
     bool ok;
@@ -538,7 +755,7 @@ do_include(struct xkb_compose_table *table, struct scanner *s,
 
     scanner_init(&new_s, table->ctx, string, size, path, s->priv);
 
-    ok = parse(table, &new_s, include_depth + 1);
+    ok = parse(table, &new_s, index, include_depth + 1);
     if (!ok)
         goto err_unmap;
 
@@ -552,7 +769,7 @@ err_file:
 // NOLINTBEGIN(readability-trivial-switch)
 static bool
 parse(struct xkb_compose_table *table, struct scanner *s,
-      unsigned int include_depth)
+      struct compose_index *index, unsigned int include_depth)
 {
     enum rules_token tok;
     union lvalue val;
@@ -603,7 +820,7 @@ include:
 include_eol:
     switch (tok = lex(s, &val)) {
     case TOK_END_OF_LINE:
-        if (!do_include(table, s, val.string.str, include_depth))
+        if (!do_include(table, s, index, val.string.str, include_depth))
             goto fail;
         goto initial;
     default:
@@ -752,7 +969,7 @@ rhs:
                          "or keysym; skipping line");
             goto skip;
         }
-        add_production(table, s, &production);
+        add_production(table, s, index, &production);
         goto initial;
     default:
         goto unexpected;
@@ -791,9 +1008,13 @@ parse_string(struct xkb_compose_table *table, const char *string, size_t len,
              const char *file_name)
 {
     struct scanner s;
+    struct compose_index index = { 0 };
     scanner_init(&s, table->ctx, string, len, file_name, NULL);
-    if (!parse(table, &s, 0))
+    const bool ok = parse(table, &s, &index, 0);
+    free(index.entries);
+    if (!ok)
         return false;
+    table->root = compose_rebalance(table, table->root);
     /* Maybe the allocator can use the excess space. */
     darray_shrink(table->nodes);
     darray_shrink(table->utf8);

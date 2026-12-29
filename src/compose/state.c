@@ -104,9 +104,7 @@ xkb_compose_state_feed(struct xkb_compose_state *state, xkb_keysym_t keysym)
 
     node = &darray_item(state->table->nodes, state->context);
 
-    context = (node->is_leaf ? 1 : node->internal.eqkid);
-    if (context == 1 && darray_size(state->table->nodes) == 1)
-        context = 0;
+    context = (node->is_leaf ? state->table->root : node->internal.eqkid);
 
     while (context != 0) {
         node = &darray_item(state->table->nodes, context);
