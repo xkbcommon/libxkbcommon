@@ -267,13 +267,13 @@ xkb_compose_table_iterator_new(struct xkb_compose_table *table)
     iter->entry.sequence_length = 0;
 
     darray_init(iter->pending_nodes);
-    /* Short-circuit if table contains only the dummy entry */
-    if (darray_size(table->nodes) == 1) {
+    /* Short-circuit if the table is empty */
+    if (table->root == 0) {
         return iter;
     }
     /* Add root node */
     struct xkb_compose_table_iterator_pending_node pending = {
-        .offset = 1,
+        .offset = table->root,
         .processed = false
     };
     darray_append(iter->pending_nodes, pending);

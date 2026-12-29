@@ -1003,6 +1003,57 @@ test_traverse(struct xkb_context *ctx, size_t quickcheck_loops)
 }
 
 static void
+test_sorted_sequences(struct xkb_context *ctx)
+{
+    /* Sequences sorted by keysym used to make parsing quadratic, as each
+     * insertion walked the whole lokid/hikid chain.  Check that a large
+     * sorted table parses and that every entry is found, in order. */
+    enum { COUNT = 20000 };
+    const size_t capacity = COUNT * 32;
+    char *buffer = malloc(capacity);
+    assert(buffer);
+    size_t len = 0;
+    for (int i = 0; i < COUNT; i++) {
+        const int written = snprintf(buffer + len, capacity - len,
+                                     "<U%04X> : \"a\" a\n", 0x100 + i);
+        assert(written > 0 && (size_t) written < capacity - len);
+        len += (size_t) written;
+    }
+
+    struct xkb_compose_table *table =
+        xkb_compose_table_new_from_buffer(ctx, buffer, len, "",
+                                          XKB_COMPOSE_FORMAT_TEXT_V1,
+                                          XKB_COMPOSE_COMPILE_NO_FLAGS);
+    assert(table);
+    free(buffer);
+
+    struct xkb_compose_table_iterator *iter =
+        xkb_compose_table_iterator_new(table);
+    assert(iter);
+    int count = 0;
+    struct xkb_compose_table_entry *entry;
+    while ((entry = xkb_compose_table_iterator_next(iter))) {
+        size_t nsyms;
+        const xkb_keysym_t *sequence =
+            xkb_compose_table_entry_sequence(entry, &nsyms);
+        assert(nsyms == 1);
+        assert(sequence[0] == (xkb_keysym_t) (0x1000000 + 0x100 + count));
+        count++;
+    }
+    assert(count == COUNT);
+    xkb_compose_table_iterator_free(iter);
+
+    struct xkb_compose_state *state =
+        xkb_compose_state_new(table, XKB_COMPOSE_STATE_NO_FLAGS);
+    assert(state);
+    assert(xkb_compose_state_feed(state, 0x1000000 + 0x100 + COUNT - 1) ==
+           XKB_COMPOSE_FEED_ACCEPTED);
+    assert(xkb_compose_state_get_status(state) == XKB_COMPOSE_COMPOSED);
+    xkb_compose_state_unref(state);
+    xkb_compose_table_unref(table);
+}
+
+static void
 test_string_length(struct xkb_context *ctx)
 {
     // Invalid: empty string
@@ -1281,6 +1332,7 @@ main(int argc, char *argv[])
     test_include(ctx);
     test_override(ctx);
     test_traverse(ctx, quickcheck_loops);
+    test_sorted_sequences(ctx);
     test_string_length(ctx);
     test_decode_escape_sequences(ctx);
     test_encode_escape_sequences(ctx);
